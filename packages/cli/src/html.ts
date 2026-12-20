@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scoreReview, verdictLabel } from "./analyze.js";
+import {
+  impactAxisBreakdownDetail,
+  scoreReview,
+  verdictLabel,
+} from "./analyze.js";
 import type {
   ChangeSummary,
   Graph,
@@ -262,6 +266,7 @@ export function renderConstellation(graph: Graph): string {
     .change-summary li { color: var(--muted); font-size: 13px; line-height: 1.4; }
     .legend, .units { list-style: none; padding: 0; margin: 0 0 16px; }
     .impact-breakdown { margin: 0 0 16px; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+    .impact-breakdown-lead { margin: 0; line-height: 1.45; }
     .impact-breakdown span { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--ink); }
     .surface { width: 100%; height: auto; display: block; margin: 0 0 4px; }
     .surface .guide { fill: none; stroke: rgba(232, 238, 248, 0.2); stroke-width: 1; }
@@ -710,10 +715,11 @@ function impactSurface(
   );
   const explanation = breakdown
     ? `<div class="impact-breakdown" aria-label="Impact score breakdown">
-      <p>Blast <span>${breakdown.blast.merged}</span> = map ${breakdown.blast.map}${breakdown.blast.agent == null ? "" : ` · agent ${breakdown.blast.agent} → residual ${breakdown.blast.agentRisk}`}</p>
-      <p>Complexity <span>${breakdown.complexity.merged}</span> = map ${breakdown.complexity.map}${breakdown.complexity.agent == null ? "" : ` · agent ${breakdown.complexity.agent} → residual ${breakdown.complexity.agentRisk}`}</p>
-      <p>Security <span>${breakdown.security.merged}</span> = map ${breakdown.security.map}${breakdown.security.agent == null ? "" : ` · agent ${breakdown.security.agent} → residual ${breakdown.security.agentRisk}`}</p>
-      <p>Performance <span>${breakdown.performance.merged}</span> = map ${breakdown.performance.map}${breakdown.performance.agent == null ? "" : ` · agent ${breakdown.performance.agent} → residual ${breakdown.performance.agentRisk}`}</p>
+      <p class="impact-breakdown-lead">Each axis blends static map analysis with review uncertainty (100 − confidence). Low confidence can lift a score even when structural reads 0.</p>
+      <p>Blast <span>${breakdown.blast.merged}</span> — ${escapeHtml(impactAxisBreakdownDetail(breakdown.blast, "blast"))}</p>
+      <p>Complexity <span>${breakdown.complexity.merged}</span> — ${escapeHtml(impactAxisBreakdownDetail(breakdown.complexity, "complexity"))}</p>
+      <p>Security <span>${breakdown.security.merged}</span> — ${escapeHtml(impactAxisBreakdownDetail(breakdown.security, "security"))}</p>
+      <p>Performance <span>${breakdown.performance.merged}</span> — ${escapeHtml(impactAxisBreakdownDetail(breakdown.performance, "performance"))}</p>
     </div>`
     : "";
   return `<svg class="surface" viewBox="0 0 320 312" role="img" aria-label="Impact surface. Blast ${blast}. Complexity ${signed(complexityRaw)}. Security ${security}. Performance ${performance}.">

@@ -2155,20 +2155,42 @@
     );
   }
 
-  function axisBreakdownLine(label, axis) {
+  var axisBlend = {
+    blast: { map: 75, agent: 25 },
+    complexity: { map: 75, agent: 25 },
+    security: { map: 55, agent: 45 },
+    performance: { map: 70, agent: 30 },
+  };
+
+  function axisBreakdownDetail(axis, axisKey) {
     if (!axis) return "";
-    var agent =
-      axis.agent == null
-        ? ""
-        : " · agent " + axis.agent + " → residual " + axis.agentRisk;
+    var weights = axisBlend[axisKey] || { map: 75, agent: 25 };
+    if (axis.agent == null || axis.agentRisk == null) {
+      return "structural " + axis.map + " only (no reviewer confidence yet)";
+    }
+    return (
+      weights.map +
+      "% × structural " +
+      axis.map +
+      " + " +
+      weights.agent +
+      "% × uncertainty " +
+      axis.agentRisk +
+      " (reviewer confidence " +
+      axis.agent +
+      "%)"
+    );
+  }
+
+  function axisBreakdownLine(label, axis, axisKey) {
+    if (!axis) return "";
     return (
       "<p>" +
       label +
       " <span>" +
       axis.merged +
-      "</span> = map " +
-      axis.map +
-      agent +
+      "</span> — " +
+      escapeHtml(axisBreakdownDetail(axis, axisKey)) +
       "</p>"
     );
   }
@@ -2197,10 +2219,11 @@
           : 0;
     var explanation = breakdown
       ? '<div class="impact-breakdown" aria-label="Impact score breakdown">' +
-        axisBreakdownLine("Blast", breakdown.blast) +
-        axisBreakdownLine("Complexity", breakdown.complexity) +
-        axisBreakdownLine("Security", breakdown.security) +
-        axisBreakdownLine("Performance", breakdown.performance) +
+        '<p class="impact-breakdown-lead">Each axis blends static map analysis with review uncertainty (100 − confidence). Low confidence can lift a score even when structural reads 0.</p>' +
+        axisBreakdownLine("Blast", breakdown.blast, "blast") +
+        axisBreakdownLine("Complexity", breakdown.complexity, "complexity") +
+        axisBreakdownLine("Security", breakdown.security, "security") +
+        axisBreakdownLine("Performance", breakdown.performance, "performance") +
         "</div>"
       : "";
     return (

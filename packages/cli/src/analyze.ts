@@ -28,6 +28,7 @@ import type {
   GraphEdge,
   GraphNeighbor,
   GraphNode,
+  ImpactAxisBreakdown,
   ImpactBreakdown,
   ImpactScores,
   Lead,
@@ -200,6 +201,23 @@ export function mergeImpactAxis(
   const agentRisk = 100 - agent;
   const merged = clampScoreValue(weights.map * map + weights.agent * agentRisk);
   return { map, agent, agentRisk, merged };
+}
+
+/** Plain-language tail of an impact-axis breakdown line (after the axis label and merged score). */
+export function impactAxisBreakdownDetail(
+  axis: ImpactAxisBreakdown,
+  axisKey: keyof typeof AXIS_WEIGHTS,
+): string {
+  const weights = AXIS_WEIGHTS[axisKey];
+  const mapPct = Math.round(weights.map * 100);
+  const uncertaintyPct = Math.round(weights.agent * 100);
+  if (axis.agent == null || axis.agentRisk == null) {
+    return `structural ${axis.map} only (no reviewer confidence yet)`;
+  }
+  return (
+    `${mapPct}% × structural ${axis.map} + ${uncertaintyPct}% × uncertainty ${axis.agentRisk} ` +
+    `(reviewer confidence ${axis.agent}%)`
+  );
 }
 
 export function mergeImpactScores(

@@ -12,7 +12,13 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
-import { buildMap, exposureScore, scoreReview } from "./analyze.js";
+import {
+  buildMap,
+  exposureScore,
+  impactAxisBreakdownDetail,
+  mergeImpactAxis,
+  scoreReview,
+} from "./analyze.js";
 import { main, parseArgs } from "./cli.js";
 import { countChangedSpan, parseUnifiedDiff } from "./diff.js";
 import { readEvidence, writeEvidence } from "./evidence.js";
@@ -23,6 +29,30 @@ import { assignUnitScores, rankFindings, renderReview } from "./rank.js";
 import { languageFor, parseSyntax } from "./syntax.js";
 import { isNpmInstall, shouldReexecToLatest } from "./update.js";
 import type { Graph } from "./types.js";
+
+test("impact axis breakdown explains map and reviewer uncertainty blend", () => {
+  const blast = mergeImpactAxis(12, 92, { map: 0.75, agent: 0.25 });
+  assert.equal(blast.merged, 11);
+  assert.equal(blast.agentRisk, 8);
+  assert.match(
+    impactAxisBreakdownDetail(blast, "blast"),
+    /75% × structural 12 \+ 25% × uncertainty 8 \(reviewer confidence 92%\)/,
+  );
+
+  const complexity = mergeImpactAxis(0, 88, { map: 0.75, agent: 0.25 });
+  assert.equal(complexity.merged, 3);
+  assert.match(
+    impactAxisBreakdownDetail(complexity, "complexity"),
+    /75% × structural 0 \+ 25% × uncertainty 12/,
+  );
+
+  const security = mergeImpactAxis(0, 95, { map: 0.55, agent: 0.45 });
+  assert.equal(security.merged, 2);
+  assert.match(
+    impactAxisBreakdownDetail(security, "security"),
+    /55% × structural 0 \+ 45% × uncertainty 5/,
+  );
+});
 
 test("parseArgs splits pull request lists and repeated labels", () => {
   const parsed = parseArgs([
