@@ -824,7 +824,9 @@ function parseMindmap(
     children?: unknown;
   };
   const label =
-    typeof record.label === "string" ? record.label.trim().slice(0, 80) : "";
+    typeof record.label === "string"
+      ? record.label.trim().replace(/\s+/g, " ")
+      : "";
   if (!label) return null;
   budget.nodes -= 1;
   const detail =

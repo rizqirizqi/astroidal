@@ -423,6 +423,7 @@
 
   function shortHubLabel(name) {
     var text = String(name || "Change");
+    if (mapMode === "map") return text;
     return text.length > 28 ? text.slice(0, 27) + "..." : text;
   }
 
@@ -493,6 +494,7 @@
       if (count === 1 && broad[slice[0]] && parts.length > 1)
         return parts.slice(-2).join("/");
       var text = slice.join("/");
+      if (mapMode === "map") return text;
       return text.length > 32 ? text.slice(0, 31) + "..." : text;
     }
     for (var count = 1; count <= parts.length; count += 1) {
@@ -540,20 +542,35 @@
     }
   }
 
+  function mapCanvasLabel(text) {
+    return String(text || "");
+  }
+
   function trimName(name) {
     var text = String(name);
+    if (mapMode === "map") return text;
     return text.length > 28 ? text.slice(0, 27) + "..." : text;
+  }
+
+  function canvasNodeName(node) {
+    return mapMode === "map" ? mapCanvasLabel(node.name) : trimName(node.name);
   }
 
   function fileLabel(path) {
     var parts = String(path).split("/");
     var name = parts[parts.length - 1] || path;
+    if (mapMode === "map") return name;
     return name.length > 34 ? name.slice(0, 33) + "..." : name;
   }
 
-  function fitCamera() {
-    var width = canvas.clientWidth || 800;
-    var height = canvas.clientHeight || 600;
+  function labelPixelWidth(text, font) {
+    context.font = font;
+    return context.measureText(String(text)).width;
+  }
+
+  var MIN_CAMERA_SCALE = 0.06;
+
+  function contentBoundingBox() {
     var box = {
       minX: Infinity,
       minY: Infinity,
@@ -568,26 +585,46 @@
     }
     if (usingAgentMap()) {
       mapStars.forEach(function (star) {
-        include(star.x, star.y, 160, 36);
+        var font =
+          star.depth === 0
+            ? "13px ui-monospace, monospace"
+            : "12px ui-monospace, monospace";
+        var padX = Math.max(160, labelPixelWidth(star.label, font) / 2 + 24);
+        include(star.x, star.y, padX, 36);
       });
     } else {
       nodes.forEach(function (node) {
         include(node.x, node.y, 120, 48);
       });
     }
-    if (!isFinite(box.minX)) {
+    if (!isFinite(box.minX)) return null;
+    return box;
+  }
+
+  function scaleToFitBox(box) {
+    var width = canvas.clientWidth || 800;
+    var height = canvas.clientHeight || 600;
+    var spanX = Math.max(box.maxX - box.minX + 160, 280);
+    var spanY = Math.max(box.maxY - box.minY + 160, 220);
+    return Math.min((width - 48) / spanX, (height - 48) / spanY);
+  }
+
+  function minZoomScale() {
+    var box = contentBoundingBox();
+    if (!box) return MIN_CAMERA_SCALE;
+    return Math.max(MIN_CAMERA_SCALE, scaleToFitBox(box) * 0.82);
+  }
+
+  function fitCamera() {
+    var box = contentBoundingBox();
+    if (!box) {
       camera.scale = 1;
       camera.x = 0;
       camera.y = 0;
       return;
     }
-    var spanX = Math.max(box.maxX - box.minX + 160, 280);
-    var spanY = Math.max(box.maxY - box.minY + 160, 220);
-    var floor = mapMode === "map" ? 0.18 : 0.38;
-    camera.scale = Math.min(
-      1.25,
-      Math.max(floor, Math.min((width - 48) / spanX, (height - 48) / spanY)),
-    );
+    var fitScale = scaleToFitBox(box);
+    camera.scale = Math.min(1.25, Math.max(MIN_CAMERA_SCALE, fitScale));
     camera.x = -((box.minX + box.maxX) / 2);
     camera.y = -((box.minY + box.maxY) / 2);
   }
@@ -889,7 +926,8 @@
 
   function paintLabel(text, x, y, fill, font, align, force, taken) {
     context.font = font;
-    var width = Math.min(168, context.measureText(text).width);
+    var measured = context.measureText(text).width;
+    var width = mapMode === "map" ? measured : Math.min(168, measured);
     var left =
       align === "center" ? x - width / 2 : align === "right" ? x - width : x;
     var box = { x: left, y: y - 12, w: width, h: 15 };
@@ -1138,7 +1176,7 @@
       var forced = node === hover || node === selected;
       if (mapMode === "map") {
         paintLabel(
-          trimName(node.name),
+          canvasNodeName(node),
           point.x + node.r + 10,
           point.y + 4,
           forced ? "#E8EEF8" : "rgba(232,238,248,0.9)",
@@ -1212,9 +1250,10 @@
         context.arc(point.x, point.y, radius + 7, 0, Math.PI * 2);
         context.stroke();
       }
+      var mapLabel = mapCanvasLabel(star.label);
       if (star.labelAbove) {
         paintLabel(
-          trimName(star.label),
+          mapLabel,
           point.x,
           point.y - radius - 14,
           hot ? "#E8EEF8" : "rgba(232,238,248,0.92)",
@@ -1227,7 +1266,7 @@
         );
       } else {
         paintLabel(
-          trimName(star.label),
+          mapLabel,
           point.x + radius + 10,
           point.y + 4,
           hot ? "#E8EEF8" : "rgba(232,238,248,0.92)",
@@ -1249,7 +1288,11 @@
       var dx = x - point.x;
       var dy = y - point.y;
       var distance = Math.sqrt(dx * dx + dy * dy);
-      var width = Math.min(168, trimName(star.label).length * 7.2);
+      var starFont =
+        star.depth === 0
+          ? "13px ui-monospace, monospace"
+          : "12px ui-monospace, monospace";
+      var width = labelPixelWidth(mapCanvasLabel(star.label), starFont);
       var labelHit;
       if (star.labelAbove) {
         labelHit =
@@ -1295,7 +1338,11 @@
   }
 
   function labelContains(node, point, x, y) {
-    var width = Math.min(168, trimName(node.name).length * 7.2);
+    var mapFont = "12px ui-monospace, monospace";
+    var width =
+      mapMode === "map"
+        ? labelPixelWidth(trimName(node.name), mapFont)
+        : Math.min(168, trimName(node.name).length * 7.2);
     if (mapMode === "map") {
       var mapX = point.x + node.r + 10;
       var mapY = point.y + 4;
@@ -1709,7 +1756,7 @@
     var originX = typeof screenX === "number" ? screenX : width / 2;
     var originY = typeof screenY === "number" ? screenY : height / 2;
     var before = toWorld(originX, originY);
-    var next = Math.max(0.34, Math.min(2.8, camera.scale * factor));
+    var next = Math.max(minZoomScale(), Math.min(2.8, camera.scale * factor));
     if (next === camera.scale) return;
     camera.scale = next;
     camera.x = (originX - width / 2) / camera.scale - before.x;

@@ -199,10 +199,8 @@ export function Starfield() {
       });
       const spanX = Math.max(maxX - minX + 160, 280);
       const spanY = Math.max(maxY - minY + 160, 220);
-      camera.scale = Math.min(
-        1.25,
-        Math.max(0.38, Math.min((width - 48) / spanX, (height - 48) / spanY)),
-      );
+      const fitScale = Math.min((width - 48) / spanX, (height - 48) / spanY);
+      camera.scale = Math.min(1.25, Math.max(0.06, fitScale));
       camera.x = -((minX + maxX) / 2);
       camera.y = -((minY + maxY) / 2);
     }
@@ -587,7 +585,7 @@ export function Starfield() {
       const originX = typeof screenX === "number" ? screenX : width / 2;
       const originY = typeof screenY === "number" ? screenY : height / 2;
       const before = toWorld(originX, originY);
-      const next = Math.max(0.34, Math.min(2.8, camera.scale * factor));
+      const next = Math.max(0.06, Math.min(2.8, camera.scale * factor));
       if (next === camera.scale) return;
       camera.scale = next;
       camera.x = (originX - width / 2) / camera.scale - before.x;

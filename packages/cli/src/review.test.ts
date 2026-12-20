@@ -770,6 +770,10 @@ test("rank keeps one finding across multiple files and symbols", () => {
   assert.match(html, /#FFB020/);
   assert.doesNotMatch(html, /traceStar/);
   assert.match(html, /alerts-table/);
+  assert.match(
+    html,
+    /\.alerts-table \.pr \{ line-height: 1\.4; white-space: normal; \}/,
+  );
   assert.match(html, /Recommendation/);
   assert.match(html, /Bind the password and verify the session subject/);
   assert.doesNotMatch(html, /agent-score|agent 90/);
@@ -1050,6 +1054,8 @@ test("graph and rank review a worktree without adding a dependency", () => {
     assert.match(html, /id="view-tree" class="is-on"/);
     assert.match(html, /id="map-mind" class="is-on"/);
     assert.match(html, /id="map-sky"/);
+    assert.match(html, /function mapCanvasLabel\(text\)/);
+    assert.match(html, /var mapLabel = mapCanvasLabel\(star\.label\)/);
     assert.match(html, /id="symbol-list" hidden/);
     assert.match(html, /id="symbol-tree"/);
     assert.doesNotMatch(html, /id="symbol-tree" hidden/);
