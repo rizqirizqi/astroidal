@@ -323,15 +323,15 @@ export function renderConstellation(graph: Graph): string {
     .alerts-table th { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
     .alerts-table col.col-id { width: 11%; }
     .alerts-table col.col-sev { width: 14%; }
-    .alerts-table col.col-summary { width: 53%; }
-    .alerts-table col.col-pr { width: 10%; }
+    .alerts-table col.col-summary { width: 47%; }
+    .alerts-table col.col-pr { width: 16%; }
     .alerts-table col.col-open { width: 12%; }
     .alerts-table .alert-open-detail { padding: 4px 10px; font-size: 11px; white-space: nowrap; }
     .alerts-detail-nav { display: none; margin: 0 0 12px; }
     .alerts.show-details .alerts-detail-nav { display: block; }
     .alerts-back-summary { font-size: 12px; }
     .alert-card-is-focus { border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(0, 242, 254, 0.35); }
-    .alerts-table th.pr-col, .alerts-table td.pr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; }
+    .alerts-table .pr { line-height: 1.4; white-space: normal; }
     .alerts-table .sev { text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; color: var(--muted); white-space: nowrap; }
     .alerts-table tr.sev-critical .sev { color: var(--amber); }
     .alerts-table tr.sev-high .sev { color: var(--violet-ink); }
@@ -345,7 +345,7 @@ export function renderConstellation(graph: Graph): string {
     .alert-card .sev { text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; color: var(--muted); }
     .alert-card.sev-critical .sev { color: var(--amber); }
     .alert-card.sev-high .sev { color: var(--violet-ink); }
-    .alert-card-pr { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .alert-card-pr { margin-left: auto; font-size: 12px; color: var(--muted); line-height: 1.4; white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-align: right; max-width: 100%; }
     .alert-card-lead { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
     .alert-card-block { margin: 12px 0 0; }
     .alert-card-block h3 { margin: 0 0 6px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
