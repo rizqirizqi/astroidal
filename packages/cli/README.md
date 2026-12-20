@@ -76,7 +76,7 @@ npx --yes astroidal@latest comment
 npx --yes astroidal@latest comment --pr 12
 ```
 
-Pass `--pr` when the map has no pull request, or when it covers more than one. A batch lists one verdict per PR; the merged map stays one score.
+Pass `--pr` when the map has no pull request, or when it covers more than one. A batch lists one verdict per PR; **All** uses the median PR score and the worst PR verdict (impact on the map is still the merged batch).
 
 ## Output
 

@@ -28,6 +28,7 @@ import type {
   GraphEdge,
   GraphNeighbor,
   GraphNode,
+  GraphUnit,
   ImpactAxisBreakdown,
   ImpactBreakdown,
   ImpactScores,
@@ -343,6 +344,62 @@ export function scoreReview(input: {
     impact: merged.impact,
     breakdown: merged.breakdown,
   };
+}
+
+const VERDICT_RANK: Record<Verdict, number> = {
+  fix: 0,
+  review: 1,
+  passed: 2,
+};
+
+function medianScore(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((left, right) => left - right);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[mid] ?? 0;
+  return Math.round(((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2);
+}
+
+function worstVerdict(verdicts: Verdict[]): Verdict {
+  return verdicts.reduce(
+    (worst, verdict) =>
+      VERDICT_RANK[verdict] < VERDICT_RANK[worst] ? verdict : worst,
+    "passed",
+  );
+}
+
+/** For multi-PR batches: headline score is the median PR score; verdict is the worst PR. */
+export function aggregateBatchScore(
+  units: GraphUnit[],
+  merged: ReviewScore,
+): ReviewScore {
+  const scored = units
+    .map((unit) => ({ label: unit.label, score: unit.score }))
+    .filter(
+      (entry): entry is { label: string; score: ReviewScore } =>
+        entry.score != null,
+    );
+  if (scored.length < 2) return merged;
+
+  const value = medianScore(scored.map((entry) => entry.score.value));
+  const evidence = medianScore(scored.map((entry) => entry.score.evidence));
+  const verdict = worstVerdict(scored.map((entry) => entry.score.verdict));
+  const worst =
+    scored
+      .filter((entry) => entry.score.verdict === verdict)
+      .sort((left, right) => left.score.value - right.score.value)[0] ?? null;
+
+  let reason = `Median score across ${scored.length} pull requests.`;
+  if (verdict === "passed") {
+    reason = `Median score across ${scored.length} pull requests; every pull request cleared.`;
+  } else if (worst) {
+    reason += ` Batch stays ${verdictLabel(verdict)} while ${worst.label} is ${worst.score.value} · ${verdictLabel(worst.score.verdict)}.`;
+  }
+
+  const blastTail = merged.reason.match(/Blast \d+ is .+ on .+\.$/);
+  if (blastTail) reason = `${reason} ${blastTail[0]}`;
+
+  return { ...merged, value, evidence, verdict, reason };
 }
 
 function blastComparison(

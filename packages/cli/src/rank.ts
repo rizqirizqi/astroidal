@@ -1,4 +1,5 @@
 import {
+  aggregateBatchScore,
   expandAgentScores,
   normalizeAgentScores,
   scoreReview,
@@ -397,6 +398,9 @@ export function assignUnitScores(
       unitMindmaps[unit.label];
     if (mindmap) unit.mindmap = mindmap;
     else delete unit.mindmap;
+  }
+  if (graph.units.length >= 2 && graph.score) {
+    graph.score = aggregateBatchScore(graph.units, graph.score);
   }
 }
 

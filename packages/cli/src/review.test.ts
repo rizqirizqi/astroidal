@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import {
+  aggregateBatchScore,
   buildMap,
   exposureScore,
   impactAxisBreakdownDetail,
@@ -302,6 +303,81 @@ test("an empty branch is not scored", () => {
     process.chdir(previous);
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("batch all score is the median pull request score, not the union drag", () => {
+  const merged = scoreReview({
+    impact: {
+      blastRadius: 75,
+      complexityDelta: 79,
+      securityExposure: 12,
+      performanceImpact: 43,
+      blastFiles: 0,
+      complexityRaw: 0,
+      securityLeads: 0,
+      performanceLeads: 0,
+    },
+    findings: [
+      { severity: "high", agentScore: 90 },
+      { severity: "high", agentScore: 85 },
+      { severity: "medium", agentScore: 80 },
+      { severity: "medium", agentScore: 75 },
+      { severity: "critical", agentScore: 95 },
+    ],
+    reviewed: true,
+    partial: false,
+    additions: 2393,
+    deletions: 113,
+    files: 41,
+    symbols: 177,
+    agentScores: {
+      blast: 88,
+      complexity: 86,
+      security: 87,
+      performance: 93,
+    },
+  });
+  const unitScore = (value: number, verdict: "passed" | "fix") => ({
+    ...merged,
+    value,
+    evidence: value,
+    verdict,
+    reason: "",
+  });
+  const batch = aggregateBatchScore(
+    [
+      {
+        id: "pr:304",
+        label: "PR 304",
+        source: "remote-diff",
+        score: unitScore(56, "passed"),
+      },
+      {
+        id: "pr:305",
+        label: "PR 305",
+        source: "remote-diff",
+        score: unitScore(32, "fix"),
+      },
+      {
+        id: "pr:306",
+        label: "PR 306",
+        source: "remote-diff",
+        score: unitScore(14, "fix"),
+      },
+      {
+        id: "pr:307",
+        label: "PR 307",
+        source: "remote-diff",
+        score: unitScore(33, "fix"),
+      },
+    ],
+    merged,
+  );
+  assert.equal(batch.value, 33);
+  assert.equal(batch.verdict, "fix");
+  assert.ok(merged.value < batch.value - 10);
+  assert.match(batch.reason, /Median score across 4 pull requests/);
+  assert.match(batch.reason, /PR 306/);
 });
 
 test("the review score reaches 100 for a one-line change and falls off as the change grows", () => {
@@ -2070,6 +2146,18 @@ test("each pull request keeps its own verdict", () => {
   );
   assert.equal(graph.units[0]?.score?.verdict, "fix");
   assert.equal(graph.units[1]?.score?.verdict, "passed");
+  assert.match(
+    graph.score?.reason ?? "",
+    /Median score across 2 pull requests/,
+  );
+  assert.equal(graph.score?.verdict, "fix");
+  assert.ok(
+    (graph.score?.value ?? 0) >
+      Math.min(
+        graph.units[0]?.score?.value ?? 0,
+        graph.units[1]?.score?.value ?? 0,
+      ),
+  );
   assert.equal(graph.units[0]?.changeSummary?.headline, "Auth query change.");
   graph.changeSummary = {
     headline: "Batch touches auth and helpers.",
