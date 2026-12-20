@@ -240,7 +240,7 @@ Write `.astroidal/findings.json`:
 
 `severity` is `critical`, `high`, or `medium`, using the gate in the catalog. `critical` is a crash, data loss, authz bypass, injection, or secret exposure on a path users hit. `high` is a realistic wrong result, lost write, race, or broken contract. `medium` is a realistic edge that fails. `quote` is one exact line copied from an added-lines block, the mapped file, or its one-hop neighbor. Set `pr` to the pull request that introduced that line, or omit it for a local change.
 
-`summary` is required on every finding. Write one or two plain sentences a non-engineer can skim: what goes wrong, then what to do. No symbol names, no file paths, no API jargon, no code. Keep it under ~160 characters. `description` and `recommendation` stay technical for the table; `summary` is the human line for the Summary column, the review paste, and the PR comment.
+`summary` is required on every finding. Write one or two plain sentences a non-engineer can skim: what goes wrong, then what to do. No symbol names, no file paths, no API jargon, no code. Prefer one or two sentences, but the map shows the full text. `description` and `recommendation` stay technical for the table; `summary` is the human line for the Summary column, the review paste, and the PR comment.
 
 One finding can cover several files or symbols. Prefer `locations` when the bug spans more than one place: each entry needs a mapped `path`, and at least one entry needs a verifiable `quote`. Optional `symbol` names the mapped symbol. You can also pass related `paths` or `symbols` beside a primary `path` + `quote`. The constellation keeps each symbol's shape and paints the finding's member stars orange.
 

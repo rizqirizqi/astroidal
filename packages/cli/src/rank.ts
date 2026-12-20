@@ -872,11 +872,10 @@ function findingSummary(
   recommendation: string,
 ): string {
   if (typeof raw === "string" && raw.trim())
-    return raw.trim().replace(/\s+/g, " ").slice(0, 160);
+    return raw.trim().replace(/\s+/g, " ");
   const issue = description.trim().replace(/\s+/g, " ");
   const fix = recommendation.trim().replace(/\s+/g, " ");
-  const combined = fix ? `${issue} Fix: ${fix}` : issue;
-  return combined.slice(0, 160);
+  return fix ? `${issue} Fix: ${fix}` : issue;
 }
 
 function readChecked(input: unknown): Set<string> {

@@ -599,6 +599,42 @@ test("rank keeps a quoted bug and drops a nit", () => {
   assert.equal(ranked.covered, true);
 });
 
+test("rank keeps the full finding summary for cusp alerts", () => {
+  const longSummary =
+    "The numeric scan still raises C-NUMERIC-INVALID for an extra column that maps to no field. A user uploading an inventory export with a date or a broken node in one of those columns cannot apply cleaning until they resolve a finding no analysis reads.";
+  const graph = {
+    version: 1,
+    files: [{ path: "src/auth.ts", units: ["worktree"], prs: ["worktree"] }],
+    neighbors: [],
+    units: [{ id: "worktree", label: "worktree", source: "local" }],
+    findings: [],
+    nodes: [],
+  } as unknown as Graph;
+  const corpus = new Map([
+    [
+      "src/auth.ts",
+      'export function login(password) {\n  return db.query("SELECT " + password)\n}\n',
+    ],
+  ]);
+  const ranked = rankFindings(
+    graph,
+    {
+      findings: [
+        {
+          severity: "high",
+          summary: longSummary,
+          description: "Password is concatenated into a query.",
+          path: "src/auth.ts",
+          quote: 'return db.query("SELECT " + password)',
+          recommendation: "Pass the password as a bound parameter.",
+        },
+      ],
+    },
+    (path) => corpus.get(path) ?? null,
+  );
+  assert.equal(ranked.findings[0]?.summary, longSummary);
+});
+
 test("rank keeps one finding across multiple files and symbols", () => {
   const graph = {
     version: 1,
