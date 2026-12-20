@@ -5,6 +5,8 @@ description: >-
   Use when the user asks for a code review, pull request review, bug hunt,
   security review, architecture review, UX-flow review, to run Astroidal,
   or to fix Astroidal findings then approve and merge reviewed pull requests.
+  Hunts inconsistencies and redundant parallel copies among related changes
+  across the codebase, not only line-by-line in each file.
   Works on one change, a commit, staged or unstaged edits, and a batch of
   pull requests.
 ---
@@ -42,7 +44,7 @@ Delegate with the platform Task / sub-agent tool when any of these hold:
 How to split:
 
 - One sub-agent per pull request in a multi-PR map, or per coherent area (auth, API, UI) when a single PR is large
-- In Re-review, one sub-agent may own blast-radius / callers, another architecture / contracts, another bug hunting — or keep it on one agent when the map is small
+- In Re-review, one sub-agent may own blast-radius / callers, another architecture / contracts and cross-file consistency, another bug hunting — or keep it on one agent when the map is small
 - Give each sub-agent the bug-map paths it owns, the matching packet leads, the catalog gate, and any companion skill it should use
 - Sub-agents return candidate findings only (severity, description, path, line, quote, recommendation, category, `pr` when known). They do not write `.astroidal/findings.json`, do not run `rank`, and do not comment on the PR
 
@@ -137,7 +139,7 @@ Read the map, hunt for bugs, write findings, and run the first `rank`.
 6. `.astroidal/packets/correctness.md`
 7. `references/review-lenses.md` next to this skill
 
-Apply the gate, the spec pass, and the standards pass in the catalog. Then apply each language section that matches a file in Added lines. Skip the other language sections. Load a companion skill only when the change warrants it. Split the search across sub-agents when the Sub-agents rules above say to.
+Apply the gate, the spec pass, the standards pass, and the related-changes pass in the catalog. Then apply each language section that matches a file in Added lines. Skip the other language sections. Load a companion skill only when the change warrants it. Split the search across sub-agents when the Sub-agents rules above say to.
 
 Cover every changed path in the bug map. Start with the **Added lines** section. That section is the change, one block per pull request. A symbol excerpt can be blank when the diff was fetched remotely, and on a stack it is only the tip. A blank excerpt is missing context, not an empty change.
 
@@ -158,6 +160,25 @@ Search all of these classes:
 - Broken contracts: API, types, routes, exported behavior, schema mismatch
 - Security bugs: authz gaps, injection, secrets, unsafe trust boundaries
 - UX flow bugs: dead ends, missing error, empty, or loading states, broken navigation
+- **Related changes across the codebase** — inconsistencies and redundancies among the files this change touches together (see the related-changes pass in the catalog)
+
+### Related changes (cross-file)
+
+When the map touches **two or more places for the same behavior** — a flow, feature, contract, validation, or config — review them as one unit, not isolated blocks.
+
+**Inconsistencies** (file when the gate passes):
+
+- The same rule, field, status, default, or error shape differs between parallel paths in Added lines, between layers the change spans (API vs client, service vs worker, read vs write), or between an updated path and a one-hop caller or callee the map still lists on the old contract
+- Only one sibling in a repeated pattern was updated (switch arms, route handlers, serializers, feature-flag branches, mirrored tests are hints — open the siblings)
+- Duplicated constants, enums, or env keys in the change set disagree, or one copy was updated and the other was not
+
+**Redundancies** (file only when divergence can cause a concrete failure):
+
+- The diff adds a second copy of logic that already exists in the repo instead of calling the canonical helper, and the new copy differs or skips a check the original has
+- Two or more Added blocks implement the same mapping or branch with small differences
+- A wrapper reimplements validation or authz the inner layer already enforces, and the diff updated one layer but not the other
+
+Use `architecture.md`, named `groups`, import/call edges, and targeted repo search (shared type names, route prefixes, event names) to find siblings outside a single Added block. Prefer one finding with `locations` when the bug is the mismatch itself. Pure DRY or style without a realistic wrong path is not a finding.
 
 Look for important issues. Leads in the packets are hints, not findings. A code smell, a long file, a missing test, or a dependency bump is a finding only when the catalog's gate passes. Ignore formatting, naming, comments, praise, questions, and refactors that do not name a concrete failure.
 
@@ -315,7 +336,8 @@ Focus on:
 
 1. **Blast radius** — walk one-hop and two-hop callers/callees the map lists for every changed symbol that can break a contract, authz path, write path, or shared type. Open neighbor files when the packet excerpt is thin.
 2. **Architecture** — cross-module contracts, layering, shared state, schema/API drift, feature groups that span directories. Re-read `architecture.md` and any groups you named.
-3. **Bug hunting** — a second catalog pass on every non-test Added-lines block, including classes you under-weighted the first time. Prefer concrete failures over impact scores.
+3. **Related changes** — reconcile every multi-file feature or contract in the map: parallel paths, layer pairs, and siblings you may have skimmed in Review. Hunt inconsistencies and redundant copies that can diverge.
+4. **Bug hunting** — a second catalog pass on every non-test Added-lines block, including classes you under-weighted the first time. Prefer concrete failures over impact scores.
 
 A sub-agent is optional here. Use one when the map is large, multi-PR, or the first pass left `Review` because coverage or confidence was thin.
 

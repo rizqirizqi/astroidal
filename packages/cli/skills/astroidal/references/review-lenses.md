@@ -2,7 +2,7 @@
 
 Use this while searching Added lines. Astroidal still maps the diff, checks quotes, and ranks findings. This file decides what is worth filing.
 
-The gate, the spec pass, and the standards pass apply to every review. Open a language section only when Added lines contain that language.
+The gate, the spec pass, the standards pass, and the related-changes pass apply to every review. Open a language section only when Added lines contain that language.
 
 ## Gate
 
@@ -48,6 +48,27 @@ These smells are judgement, not findings, until the gate passes:
 - Refused bequest: a finding when an override drops a check the base type still promises.
 
 When an architecture finding is real, name the move in the recommendation: put the feature branch back on the existing policy, call the canonical helper, delete the wrapper that skips a check, or make the type boundary explicit so the silent fallback goes away. Moving the same branches into a new file is not a finding.
+
+## Related changes
+
+Run this when the bug map has **two or more files or symbols that serve the same flow, feature, or contract**. Compare them before you treat each Added block as done.
+
+**Inconsistencies** — file when the gate passes:
+
+- Parallel paths in the change enforce the same rule differently (validation, authz, required fields, status codes, error text, defaults, timeouts).
+- One layer or module was updated and a paired layer in Added lines or on the map's one-hop edges still uses the old shape.
+- Repeated patterns (switch, handler, serializer, route, event name) where only one site in or near the change reflects the new behavior.
+- Two constants, enums, feature flags, or env reads for the same concept disagree, or only one was updated in the diff.
+
+Quote the line that is wrong **relative to its pair**. Use `locations` for both sides. Category `contract`, `logic`, or `security` depending on what breaks.
+
+**Redundancies** — file only when copies can diverge and that divergence causes a concrete failure:
+
+- The diff introduces a second implementation instead of the repo's canonical helper, and the new copy omits or changes behavior.
+- Multiple Added blocks encode the same mapping with different branches or literals.
+- Redundant wrapper checks sit above an inner check; the diff fixed one layer and left the other stale.
+
+Search siblings with architecture packet leads, `groups`, imports, and short repo search — not only the single file you opened first. Mere duplication with no realistic wrong path is not a finding. "Extract later" or "same as elsewhere" without a quoted mismatch is not a finding.
 
 ## Every changed block
 
