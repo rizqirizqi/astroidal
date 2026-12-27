@@ -141,18 +141,29 @@ export function renderConstellation(
     .tier-lite { border-color: rgba(0, 242, 254, 0.7); color: var(--cyan); }
     .tier-trivial { color: var(--muted); }
     .scope { margin: 0; color: var(--muted); font-size: 13px; }
-    .history-bar { display: flex; align-items: center; gap: 12px; padding: 0 24px 12px; flex-wrap: wrap; }
-    .history-bar label { margin: 0; color: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
-  #history-picker {
-      flex: 1 1 280px;
-      max-width: min(720px, 100%);
+    .scope-toolbar { display: flex; align-items: stretch; gap: 12px; padding: 0 24px 12px; min-width: 0; }
+    .batch { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; align-items: stretch; }
+    .history-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 1 min(360px, 38%);
+      min-width: 0;
+      padding: 2px 0 2px 12px;
+      border-left: 1px solid var(--line);
+    }
+    .history-bar label { margin: 0; flex: 0 0 auto; color: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+    #history-picker {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
       min-height: 36px;
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 6px 10px;
       background: rgba(255, 255, 255, 0.02);
+      font-size: 12px;
     }
-    .batch { display: flex; gap: 8px; overflow-x: auto; padding: 0 24px 12px; scrollbar-width: thin; align-items: stretch; }
     .batch button, .lens-controls button, .view-toggle button, .symbols button, .alert-open-detail, .alerts-back-summary, summary {
       border: 1px solid var(--line);
       background: rgba(255, 255, 255, 0.02);
@@ -413,6 +424,8 @@ export function renderConstellation(
       html, body { height: auto; }
       body { display: block; }
       body > header, .meta { align-items: flex-start; flex-direction: column; justify-items: start; }
+      .scope-toolbar { flex-direction: column; align-items: stretch; }
+      .history-bar { flex: 1 1 auto; max-width: none; border-left: 0; padding: 0; border-top: 1px solid var(--line); padding-top: 10px; }
       main { grid-template-columns: 1fr; }
       .aside-split { display: none; }
       .sky { height: 72vh; }
@@ -445,18 +458,20 @@ export function renderConstellation(
       <p class="scope">${batchLabel} · ${graph.summary.files} files · +${graph.summary.additions} −${graph.summary.deletions}</p>
     </div>
   </header>
-  ${
-    history.length > 1
-      ? `<div class="history-bar"><label for="history-picker">History</label><select id="history-picker" aria-label="Review history">${history
-          .map(
-            (entry, index) =>
-              `<option value="${escapeHtml(entry.id)}"${index === 0 ? " selected" : ""}>${escapeHtml(entry.label)}</option>`,
-          )
-          .join("")}</select></div>`
-      : ""
-  }
-  <div class="batch" role="toolbar" aria-label="Batch">
-    ${allTab}${units}
+  <div class="scope-toolbar">
+    <div class="batch" role="toolbar" aria-label="Batch">
+      ${allTab}${units}
+    </div>
+    ${
+      history.length > 1
+        ? `<div class="history-bar"><label for="history-picker">History</label><select id="history-picker" aria-label="Review history">${history
+            .map(
+              (entry, index) =>
+                `<option value="${escapeHtml(entry.id)}"${index === 0 ? " selected" : ""}>${escapeHtml(entry.label)}</option>`,
+            )
+            .join("")}</select></div>`
+        : ""
+    }
   </div>
   <main>
     <section class="sky" tabindex="0" aria-label="Change map. Scroll pans up and down. Shift+scroll pans left and right. Ctrl or Cmd+scroll zooms. Space+drag pans. Arrow keys move. Plus and minus zoom.">
