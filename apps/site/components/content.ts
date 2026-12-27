@@ -3,9 +3,11 @@ export const ISSUES_URL = "https://github.com/rizqirizqi/astroidal/issues";
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 export const INSTALL_COMMAND = "npx --yes astroidal@latest";
 
-export const SETUP_PROMPT = `Set up Astroidal and review. Do not add it as a dependency. Run:
+/** Once per repo: skill via skills CLI, then init for .gitignore only. */
+export const SKILLS_INSTALL = `npx skills add rizqirizqi/astroidal --skill astroidal -y
+npx --yes astroidal@latest init`;
 
-npx --yes astroidal@latest init
+export const REVIEW_PROMPT = `Review with Astroidal. Do not add it as a dependency.
 
 If the user has not named a change, commit, or pull request to review, ask what to review before mapping. Then run graph for that scope (for example graph, graph --pr N, graph --commit SHA, graph --staged, or graph --open):
 
@@ -62,7 +64,7 @@ export const QUESTIONS = [
   {
     question: "Does Astroidal get added to the project?",
     answer:
-      "No. Run it with npx. init installs the skill into .agents/skills and gitignores .astroidal. Pass --agent cursor, claude, codex, or copilot to copy that same skill for one agent. It does not edit package.json, a lockfile, or a module manifest.",
+      "No. Run the CLI with npx. Install the skill with npx skills add rizqirizqi/astroidal, then npx astroidal init once per repo to gitignore .astroidal. init alone can install the skill too if you do not use the skills CLI. Nothing writes package.json, a lockfile, or a module manifest.",
   },
   {
     question: "Who looks for the bugs?",

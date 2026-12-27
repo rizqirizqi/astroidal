@@ -10,7 +10,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
   aggregateBatchScore,
@@ -2446,6 +2447,24 @@ test("outdated npm installs re-exec to latest; local checkouts do not", () => {
   assert.equal(
     isNpmInstall("/home/dev/projects/astroidal/packages/cli"),
     false,
+  );
+});
+
+test("skills.sh.json exposes astroidal for npx skills add", () => {
+  const workspace = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "..",
+    "..",
+    "..",
+  );
+  const manifest = JSON.parse(
+    readFileSync(join(workspace, "skills.sh.json"), "utf8"),
+  ) as { paths: string[] };
+  assert.deepEqual(manifest.paths, ["./packages/cli/skills"]);
+  assert.ok(
+    existsSync(
+      join(workspace, "packages", "cli", "skills", "astroidal", "SKILL.md"),
+    ),
   );
 });
 

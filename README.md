@@ -29,12 +29,17 @@ flowchart LR
 
 ## Start
 
-Copy setup prompt for your agent:
+Install the skill ([skills CLI](https://github.com/vercel-labs/skills); use `-a <agent>` if it does not detect yours). Once per repo, ignore review output:
+
+```bash
+npx skills add rizqirizqi/astroidal --skill astroidal -y
+npx --yes astroidal@latest init
+```
+
+Paste into your agent:
 
 ```text
-Set up Astroidal and review. Do not add it as a dependency. Run:
-
-npx --yes astroidal@latest init
+Review with Astroidal. Do not add it as a dependency.
 
 If the user has not named a change, commit, or pull request to review, ask what to review before mapping. Then run graph for that scope (for example graph, graph --pr N, graph --commit SHA, graph --staged, or graph --open):
 
@@ -47,9 +52,7 @@ npx --yes astroidal@latest rank
 Reply with the score, Passed, Review, or Fix first, and the paths to .astroidal/review.md and .astroidal/constellation.html.
 ```
 
-`init` installs the skill (default `.agents/skills/astroidal/`) and ignores `.astroidal/`. Pass `--agent cursor`, `--agent claude`, `--agent copilot`, or `--agent all` for other agent directories. `rank` exits 1 on Fix first; Passed and Review exit 0.
-
-Command flags, exit codes, hosts (`gh` / `glab`), and the full output layout are in the [CLI README](packages/cli/README.md).
+`rank` exits 1 on **Fix first**; **Passed** and **Review** exit 0. Other install paths and CLI details are in the [CLI README](packages/cli/README.md).
 
 ## Output
 
@@ -71,10 +74,12 @@ npx --yes astroidal@latest graph --staged
 
 ## Repository
 
-| Path           | What it is                         |
-| -------------- | ---------------------------------- |
-| `packages/cli` | The published `astroidal` package  |
-| `apps/site`    | The landing page, a Webstorio site |
+| Path                  | What it is                                                                     |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `packages/cli`        | The published `astroidal` package                                              |
+| `packages/cli/skills` | Skill source for `npx skills add` and `init`                                   |
+| `skills.sh.json`      | Discovery manifest for the [skills CLI](https://github.com/vercel-labs/skills) |
+| `apps/site`           | The landing page, a Webstorio site                                             |
 
 ```bash
 npm test

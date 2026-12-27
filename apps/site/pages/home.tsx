@@ -2,7 +2,8 @@ import { CopyButton } from "../components/copy-button";
 import {
   QUESTIONS,
   SCOPES,
-  SETUP_PROMPT,
+  REVIEW_PROMPT,
+  SKILLS_INSTALL,
   WORKFLOW,
 } from "../components/content";
 import { ImpactSurface } from "../components/impact-surface";
@@ -74,8 +75,16 @@ function Hero() {
               keeps a finding only when it quotes a real line. The verdict is
               Passed, Review, or Fix first.
             </p>
-            <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <CopyButton value={SETUP_PROMPT} label="Copy setup prompt" />
+            <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <CopyButton
+                value={SKILLS_INSTALL}
+                label="Copy install commands"
+              />
+              <CopyButton
+                value={REVIEW_PROMPT}
+                label="Copy review prompt"
+                tone="quiet"
+              />
               <a
                 href="#review"
                 className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-white/15 px-5 text-sm text-brand-text no-underline transition-colors duration-200 hover:border-brand-primary/70 ${FOCUS}`}
@@ -461,28 +470,33 @@ function Setup() {
             Setup
           </p>
           <h2 className="mt-3 text-3xl tracking-[-0.04em] text-brand-text sm:text-5xl">
-            Paste this to your agent.
+            Install once, then paste.
           </h2>
           <p className="mt-5 text-base leading-7 text-[#A8B3C7]">
-            Graph the change, let the agent search it, then rank. The reply you
-            want back is the score, Passed, Review, or Fix first, and the two
-            paths.
+            Run the install commands in your repo, then send the review prompt
+            to your agent. The reply should open with the score, Passed, Review,
+            or Fix first, and the two output paths.
           </p>
-          <div className="mt-7">
-            <CopyButton value={SETUP_PROMPT} label="Copy setup prompt" />
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <CopyButton value={SKILLS_INSTALL} label="Copy install commands" />
+            <CopyButton
+              value={REVIEW_PROMPT}
+              label="Copy review prompt"
+              tone="quiet"
+            />
           </div>
         </div>
         <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#070b12]">
           <div className="flex items-center justify-between border-b border-white/15 px-4 py-3">
             <p className="font-brand-secondary text-[11px] tracking-[0.16em] text-[#A8B3C7] uppercase">
-              Agent prompt
+              Review prompt
             </p>
             <p className="font-brand-secondary text-[11px] text-brand-primary">
-              $ npx --yes astroidal@latest
+              after npx skills add
             </p>
           </div>
           <pre className="overflow-x-auto p-5 font-brand-secondary text-[13px] leading-6 whitespace-pre-wrap text-brand-text">
-            {SETUP_PROMPT}
+            {REVIEW_PROMPT}
           </pre>
         </div>
       </div>
@@ -545,8 +559,13 @@ function Close() {
           The next reply should open with the score, say Passed, Review, or Fix
           first, and point at the chart and the review.
         </p>
-        <div className="mt-8 flex justify-center">
-          <CopyButton value={SETUP_PROMPT} label="Copy setup prompt" />
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <CopyButton value={SKILLS_INSTALL} label="Copy install commands" />
+          <CopyButton
+            value={REVIEW_PROMPT}
+            label="Copy review prompt"
+            tone="quiet"
+          />
         </div>
       </div>
     </section>
