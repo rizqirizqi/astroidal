@@ -8,7 +8,7 @@ export default defineConfig({
   name: "Astroidal",
   subdomain: "astroidal",
   description: DESCRIPTION,
-  compatibilityDate: "2026-10-23",
+  compatibilityDate: "2026-12-27",
   features: {
     header: true,
     footer: true,

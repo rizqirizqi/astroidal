@@ -1,4 +1,5 @@
-import { Github, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { GitHubIcon } from "./github-icon";
 import { useEffect, useState } from "react";
 import { GITHUB_URL, NAV_ITEMS } from "./content";
 import { Mark } from "./mark";
@@ -13,7 +14,7 @@ function GitHubLink({ className }: { className: string }) {
       aria-label="GitHub"
       className={`cursor-pointer text-[#A8B3C7] no-underline transition-colors duration-200 hover:text-brand-text ${FOCUS} ${className}`}
     >
-      <Github className="size-5" aria-hidden="true" />
+      <GitHubIcon className="size-5" aria-hidden="true" />
     </a>
   );
 }

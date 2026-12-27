@@ -1,4 +1,4 @@
-import { Github } from "lucide-react";
+import { GitHubIcon } from "./github-icon";
 import { GITHUB_URL, ISSUES_URL, LICENSE_URL, NAV_ITEMS } from "./content";
 import { Mark } from "./mark";
 
@@ -49,7 +49,7 @@ export default function Footer() {
                 href={GITHUB_URL}
                 className="inline-flex cursor-pointer items-center gap-2 text-sm text-brand-text no-underline transition-colors duration-200 hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
-                <Github className="size-4" aria-hidden="true" />
+                <GitHubIcon className="size-4" aria-hidden="true" />
                 GitHub
               </a>
             </li>

@@ -20,14 +20,14 @@
   "devDependencies": {
     "@astroidal/eslint-config": "*",
     "@types/node": "^24.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@webstorio/cli": "latest",
     "eslint": "^9.39.4",
-    "lucide-react": "^0.575.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.0"
   }
 }
