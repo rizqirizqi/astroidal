@@ -3,9 +3,13 @@ export const ISSUES_URL = "https://github.com/rizqirizqi/astroidal/issues";
 export const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 export const INSTALL_COMMAND = "npx --yes astroidal@latest";
 
-/** Once per repo: skill via skills CLI, then init for .gitignore only. */
-export const SKILLS_INSTALL = `npx skills add rizqirizqi/astroidal --skill astroidal -y
-npx --yes astroidal@latest init`;
+export const SKILL_INSTALL =
+  "npx skills add rizqirizqi/astroidal --skill astroidal -y";
+
+/** Once per repo: gitignore .astroidal/ only; does not reinstall the skill. */
+export const REPO_SETUP = "npx --yes astroidal@latest init";
+
+export const SKILLS_INSTALL = `${SKILL_INSTALL}\n${REPO_SETUP}`;
 
 export const REVIEW_PROMPT = `Review with Astroidal. Do not add it as a dependency.
 

@@ -29,10 +29,15 @@ flowchart LR
 
 ## Start
 
-Install the skill ([skills CLI](https://github.com/vercel-labs/skills); use `-a <agent>` if it does not detect yours). Once per repo, ignore review output:
+Install the skill ([skills CLI](https://github.com/vercel-labs/skills); use `-a <agent>` if it does not detect yours):
 
 ```bash
 npx skills add rizqirizqi/astroidal --skill astroidal -y
+```
+
+Once per repo, add `.astroidal/` to `.gitignore` (not a second skill install):
+
+```bash
 npx --yes astroidal@latest init
 ```
 

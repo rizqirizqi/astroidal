@@ -1,9 +1,10 @@
 import { CopyButton } from "../components/copy-button";
 import {
   QUESTIONS,
-  SCOPES,
+  REPO_SETUP,
   REVIEW_PROMPT,
-  SKILLS_INSTALL,
+  SCOPES,
+  SKILL_INSTALL,
   WORKFLOW,
 } from "../components/content";
 import { ImpactSurface } from "../components/impact-surface";
@@ -75,19 +76,16 @@ function Hero() {
               keeps a finding only when it quotes a real line. The verdict is
               Passed, Review, or Fix first.
             </p>
-            <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <CopyButton
-                value={SKILLS_INSTALL}
-                label="Copy install commands"
-              />
-              <CopyButton
-                value={REVIEW_PROMPT}
-                label="Copy review prompt"
-                tone="quiet"
-              />
+            <div className="pointer-events-auto mt-7 flex flex-col gap-4 sm:flex-row sm:items-center">
+              <a
+                href="#setup"
+                className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-brand-primary px-6 text-sm font-medium text-brand-bg shadow-[0_0_28px_rgba(0,242,254,0.35)] no-underline transition-colors duration-200 hover:bg-[#7af8ff] ${FOCUS}`}
+              >
+                Get started
+              </a>
               <a
                 href="#review"
-                className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-white/15 px-5 text-sm text-brand-text no-underline transition-colors duration-200 hover:border-brand-primary/70 ${FOCUS}`}
+                className={`text-sm text-[#A8B3C7] no-underline underline-offset-4 transition-colors duration-200 hover:text-brand-text ${FOCUS}`}
               >
                 How a review goes
               </a>
@@ -470,34 +468,69 @@ function Setup() {
             Setup
           </p>
           <h2 className="mt-3 text-3xl tracking-[-0.04em] text-brand-text sm:text-5xl">
-            Install once, then paste.
+            Give your agent the Astroidal skill.
           </h2>
           <p className="mt-5 text-base leading-7 text-[#A8B3C7]">
-            Run the install commands in your repo, then send the review prompt
-            to your agent. The reply should open with the score, Passed, Review,
-            or Fix first, and the two output paths.
+            One <code className="text-brand-text">npx skills</code> command
+            installs the skill. A second command is not another install — run{" "}
+            <code className="text-brand-text">astroidal init</code> once per
+            repo so review maps stay in{" "}
+            <code className="text-brand-text">.gitignore</code>. Then paste the
+            prompt below.
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <CopyButton value={SKILLS_INSTALL} label="Copy install commands" />
-            <CopyButton
-              value={REVIEW_PROMPT}
-              label="Copy review prompt"
-              tone="quiet"
-            />
-          </div>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#070b12]">
-          <div className="flex items-center justify-between border-b border-white/15 px-4 py-3">
-            <p className="font-brand-secondary text-[11px] tracking-[0.16em] text-[#A8B3C7] uppercase">
-              Review prompt
-            </p>
-            <p className="font-brand-secondary text-[11px] text-brand-primary">
-              after npx skills add
-            </p>
+        <div className="flex flex-col gap-6">
+          <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#070b12]">
+            <div className="flex items-center justify-between gap-3 border-b border-white/15 px-4 py-3">
+              <p className="font-brand-secondary text-[11px] tracking-[0.16em] text-[#A8B3C7] uppercase">
+                Install the skill
+              </p>
+              <CopyButton
+                value={SKILL_INSTALL}
+                label="Copy"
+                copiedLabel="Copied"
+                tone="quiet"
+                variant="icon"
+              />
+            </div>
+            <pre className="overflow-x-auto p-5 font-brand-secondary text-[13px] leading-6 whitespace-pre-wrap text-brand-text">
+              {SKILL_INSTALL}
+            </pre>
+            <div className="border-t border-white/15">
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <p className="font-brand-secondary text-[11px] tracking-[0.16em] text-[#A8B3C7] uppercase">
+                  Once per repo · gitignore output
+                </p>
+                <CopyButton
+                  value={REPO_SETUP}
+                  label="Copy"
+                  copiedLabel="Copied"
+                  tone="quiet"
+                  variant="icon"
+                />
+              </div>
+              <pre className="overflow-x-auto px-5 pt-0 pb-5 font-brand-secondary text-[13px] leading-6 whitespace-pre-wrap text-[#A8B3C7]">
+                {REPO_SETUP}
+              </pre>
+            </div>
           </div>
-          <pre className="overflow-x-auto p-5 font-brand-secondary text-[13px] leading-6 whitespace-pre-wrap text-brand-text">
-            {REVIEW_PROMPT}
-          </pre>
+          <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#070b12]">
+            <div className="flex items-center justify-between gap-3 border-b border-white/15 px-4 py-3">
+              <p className="font-brand-secondary text-[11px] tracking-[0.16em] text-[#A8B3C7] uppercase">
+                Paste to your agent
+              </p>
+              <CopyButton
+                value={REVIEW_PROMPT}
+                label="Copy"
+                copiedLabel="Copied"
+                tone="quiet"
+                variant="icon"
+              />
+            </div>
+            <pre className="overflow-x-auto p-5 font-brand-secondary text-[13px] leading-6 whitespace-pre-wrap text-brand-text">
+              {REVIEW_PROMPT}
+            </pre>
+          </div>
         </div>
       </div>
     </section>
@@ -559,13 +592,8 @@ function Close() {
           The next reply should open with the score, say Passed, Review, or Fix
           first, and point at the chart and the review.
         </p>
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <CopyButton value={SKILLS_INSTALL} label="Copy install commands" />
-          <CopyButton
-            value={REVIEW_PROMPT}
-            label="Copy review prompt"
-            tone="quiet"
-          />
+        <div className="mt-8 flex justify-center">
+          <CopyButton value={SKILL_INSTALL} label="Copy skill install" />
         </div>
       </div>
     </section>
