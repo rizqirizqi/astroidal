@@ -9,7 +9,14 @@ import {
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildMap, scoreReview, verdictLabel } from "./analyze.js";
+import {
+  loadHistoryForEmbed,
+  renderHistoryCli,
+  scopeLabel,
+  writeHistorySnapshot,
+} from "./history.js";
 import { appendReviewLog } from "./log.js";
+import { applyReturnedFindings } from "./repeat.js";
 import { writeEvidence, readEvidence } from "./evidence.js";
 import { CommandError, repoRoot } from "./git.js";
 import { renderConstellation } from "./html.js";
@@ -28,6 +35,7 @@ It does not add itself as a dependency.
   npx --yes astroidal@latest init
   npx --yes astroidal@latest graph
   npx --yes astroidal@latest rank
+  npx --yes astroidal@latest history
   npx --yes astroidal@latest comment
 
 graph
@@ -53,6 +61,12 @@ rank
 
 rank exits 1 on Fix first. Passed and Review exit 0. A missing map or
 findings file still errors.
+
+history
+  --json              Print .astroidal/history/index.json for tools and CI.
+
+history lists ranked snapshots under .astroidal/history/. The constellation
+picker reads the same index (last 20 snapshots).
 
 comment
   --pr n              Pull request or merge request to update.
@@ -123,7 +137,7 @@ export function main(argv: string[]): number {
     writePackets(directory, built);
     writeFileSync(
       join(directory, "constellation.html"),
-      renderConstellation(built.graph),
+      renderConstellation(built.graph, loadHistoryForEmbed(scope.root)),
     );
     console.log(
       [refreshGlobalSkill(), summarize(built.graph)].filter(Boolean).join("\n"),
@@ -149,6 +163,7 @@ export function main(argv: string[]): number {
     const ranked = rankFindings(graph, input, (path) =>
       corpus(root, graph, path),
     );
+    applyReturnedFindings(root, graph, ranked.findings);
     graph.findings = ranked.findings;
     graph.groups = ranked.groups;
     graph.summary.reviewed = true;
@@ -188,11 +203,16 @@ export function main(argv: string[]): number {
       join(directory, "graph.json"),
       JSON.stringify(graph, null, 2),
     );
-    writeFileSync(join(directory, "review.md"), renderReview(graph, ranked));
-    appendReviewLog(root, graph);
+    const reviewMarkdown = renderReview(graph, ranked);
+    writeFileSync(join(directory, "review.md"), reviewMarkdown);
+    const historyEntry = writeHistorySnapshot(root, graph, reviewMarkdown);
+    appendReviewLog(root, graph, {
+      historyId: historyEntry.id,
+      scopeLabel: scopeLabel(graph),
+    });
     writeFileSync(
       join(directory, "constellation.html"),
-      renderConstellation(graph),
+      renderConstellation(graph, loadHistoryForEmbed(root)),
     );
     const verdict = verdictLabel(graph.score.verdict);
     const reviewCue =
@@ -208,6 +228,11 @@ export function main(argv: string[]): number {
         .join("\n"),
     );
     return graph.score.verdict === "fix" ? 1 : 0;
+  }
+  if (command === "history") {
+    const root = repoRoot(start);
+    console.log(renderHistoryCli(root, enabled(parsed.flags, "json")));
+    return 0;
   }
   if (command === "comment") {
     const root = repoRoot(start);

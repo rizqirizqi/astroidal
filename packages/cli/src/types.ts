@@ -219,6 +219,8 @@ export interface RankedFinding {
   category: string;
   quote: string;
   locations: FindingLocation[];
+  returned?: boolean;
+  returnedFromHead?: string;
 }
 
 export interface Graph {

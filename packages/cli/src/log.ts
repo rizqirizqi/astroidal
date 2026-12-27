@@ -3,10 +3,13 @@ import { join } from "node:path";
 import { tryGit } from "./git.js";
 import type { Graph } from "./types.js";
 
-interface LogCusp {
+import type { Severity } from "./types.js";
+
+export interface LogCusp {
   path: string;
   symbol: string;
   quote: string;
+  severity?: Severity;
 }
 
 interface LogMatch {
@@ -15,15 +18,26 @@ interface LogMatch {
   head: string;
 }
 
-interface LogRow {
+export interface LogRow {
   head: string;
   verdict: string;
   score: number;
   cusps: LogCusp[];
   matched: LogMatch[];
+  createdAt?: string;
+  scopeLabel?: string;
+  historyId?: string;
 }
 
-export function appendReviewLog(root: string, graph: Graph): void {
+export function readReviewLog(root: string): LogRow[] {
+  return readLog(join(root, ".astroidal", "log.jsonl"));
+}
+
+export function appendReviewLog(
+  root: string,
+  graph: Graph,
+  meta: { historyId?: string; scopeLabel?: string } = {},
+): LogRow {
   const path = join(root, ".astroidal", "log.jsonl");
   const prior = readLog(path);
   const cusps = (graph.findings ?? []).flatMap((finding) => {
@@ -42,6 +56,7 @@ export function appendReviewLog(root: string, graph: Graph): void {
       path: location.path,
       symbol: location.symbol || symbolAt(graph, location.path, location.line),
       quote: location.quote || finding.quote,
+      severity: finding.severity,
     }));
   });
   const matched: LogMatch[] = [];
@@ -63,8 +78,12 @@ export function appendReviewLog(root: string, graph: Graph): void {
     score: graph.score.value,
     cusps,
     matched,
+    createdAt: new Date().toISOString(),
+    scopeLabel: meta.scopeLabel,
+    historyId: meta.historyId,
   };
   appendFileSync(path, `${JSON.stringify(row)}\n`);
+  return row;
 }
 
 function readLog(path: string): LogRow[] {

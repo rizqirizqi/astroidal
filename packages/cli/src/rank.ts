@@ -304,10 +304,15 @@ export function renderReview(graph: Graph, result: RankResult): string {
   }
   if (result.findings.length > 0) {
     lines.push("## Findings", "");
-    for (const finding of result.findings)
+    for (const finding of result.findings) {
+      const returned =
+        finding.returned && finding.returnedFromHead
+          ? ` Returned from ${finding.returnedFromHead.slice(0, 7)}.`
+          : "";
       lines.push(
-        `- ${finding.id} (${finding.severity}): ${finding.summary || finding.description}`,
+        `- ${finding.id} (${finding.severity}): ${finding.summary || finding.description}${returned}`,
       );
+    }
     lines.push("");
   }
   lines.push(
@@ -317,8 +322,9 @@ export function renderReview(graph: Graph, result: RankResult): string {
   if (result.findings.length === 0)
     lines.push("| | | No confirmed findings. | | | | |");
   for (const finding of result.findings) {
+    const summary = findingSummaryCell(finding);
     lines.push(
-      `| ${cell(finding.id)} | ${cell(finding.severity)} | ${cell(finding.summary)} | ${cell(finding.description)} | ${cell(finding.recommendation)} | ${cell(formatPath(finding))} | ${cell(finding.pr)} |`,
+      `| ${cell(finding.id)} | ${cell(finding.severity)} | ${cell(summary)} | ${cell(finding.description)} | ${cell(finding.recommendation)} | ${cell(formatPath(finding))} | ${cell(finding.pr)} |`,
     );
   }
   lines.push("");
@@ -996,6 +1002,13 @@ function formatPath(finding: RankedFinding): string {
     parts.join(", ") ||
     (finding.line ? `${finding.path}:${finding.line}` : finding.path)
   );
+}
+
+function findingSummaryCell(finding: RankedFinding): string {
+  const base = finding.summary || finding.description;
+  if (!finding.returned) return base;
+  const head = finding.returnedFromHead?.slice(0, 7) || "prior review";
+  return `Returned (${head}). ${base}`;
 }
 
 function cell(value: string): string {

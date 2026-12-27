@@ -6,6 +6,7 @@ import {
   scoreReview,
   verdictLabel,
 } from "./analyze.js";
+import type { HistoryEmbedEntry } from "./history.js";
 import type {
   ChangeSummary,
   Graph,
@@ -18,8 +19,22 @@ import type {
   ReviewScore,
 } from "./types.js";
 
-export function renderConstellation(graph: Graph): string {
+export function renderConstellation(
+  graph: Graph,
+  history: HistoryEmbedEntry[] = [],
+): string {
   const payload = JSON.stringify(graph).replaceAll("<", "\\u003c");
+  const historyPayload =
+    history.length > 0
+      ? JSON.stringify({
+          currentId: history[0]?.id ?? "",
+          entries: history.map((entry) => ({
+            id: entry.id,
+            label: entry.label,
+            graph: entry.graph,
+          })),
+        }).replaceAll("<", "\\u003c")
+      : "";
   const script = loadSky();
   const review = reviewOf(graph);
   const impact = review.impact;
@@ -126,6 +141,17 @@ export function renderConstellation(graph: Graph): string {
     .tier-lite { border-color: rgba(0, 242, 254, 0.7); color: var(--cyan); }
     .tier-trivial { color: var(--muted); }
     .scope { margin: 0; color: var(--muted); font-size: 13px; }
+    .history-bar { display: flex; align-items: center; gap: 12px; padding: 0 24px 12px; flex-wrap: wrap; }
+    .history-bar label { margin: 0; color: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+  #history-picker {
+      flex: 1 1 280px;
+      max-width: min(720px, 100%);
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
     .batch { display: flex; gap: 8px; overflow-x: auto; padding: 0 24px 12px; scrollbar-width: thin; align-items: stretch; }
     .batch button, .lens-controls button, .view-toggle button, .symbols button, .alert-open-detail, .alerts-back-summary, summary {
       border: 1px solid var(--line);
@@ -345,6 +371,7 @@ export function renderConstellation(graph: Graph): string {
     .alerts.show-details .alerts-summary-view { display: none; }
     .alerts.show-details .alerts-detail-view { display: grid; }
     .alert-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: rgba(255, 255, 255, 0.03); }
+    .alert-returned { border: 1px solid rgba(255, 176, 32, 0.55); border-radius: 999px; padding: 2px 8px; color: var(--amber); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
     .alert-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 0; }
     .alert-card-id { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 560; }
     .alert-card .sev { text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; color: var(--muted); }
@@ -418,6 +445,16 @@ export function renderConstellation(graph: Graph): string {
       <p class="scope">${batchLabel} · ${graph.summary.files} files · +${graph.summary.additions} −${graph.summary.deletions}</p>
     </div>
   </header>
+  ${
+    history.length > 1
+      ? `<div class="history-bar"><label for="history-picker">History</label><select id="history-picker" aria-label="Review history">${history
+          .map(
+            (entry, index) =>
+              `<option value="${escapeHtml(entry.id)}"${index === 0 ? " selected" : ""}>${escapeHtml(entry.label)}</option>`,
+          )
+          .join("")}</select></div>`
+      : ""
+  }
   <div class="batch" role="toolbar" aria-label="Batch">
     ${allTab}${units}
   </div>
@@ -492,6 +529,7 @@ export function renderConstellation(graph: Graph): string {
     </aside>
   </main>
   <script type="application/json" id="astroidal-data">${payload}</script>
+  ${historyPayload ? `<script type="application/json" id="astroidal-history">${historyPayload}</script>` : ""}
   <script>${script}</script>
 </body>
 </html>`;
@@ -581,17 +619,27 @@ function alertPathButtons(finding: RankedFinding): string {
 function alertCardMarkup(finding: RankedFinding): string {
   const paths = alertPathButtons(finding);
   const lead = finding.summary || finding.description;
-  return `<article class="alert-card sev-${finding.severity}" id="alert-card-${escapeHtml(finding.id)}" aria-labelledby="alert-${escapeHtml(finding.id)}-id"><header class="alert-card-head"><span class="alert-card-id" id="alert-${escapeHtml(finding.id)}-id">${escapeHtml(finding.id)}</span><span class="sev">${escapeHtml(finding.severity)}</span><span class="alert-card-pr">${escapeHtml(finding.pr)}</span></header><p class="alert-card-lead">${escapeHtml(lead)}</p><section class="alert-card-block"><h3>Issue</h3><p>${escapeHtml(finding.description)}</p></section><section class="alert-card-block"><h3>Recommendation</h3><p>${escapeHtml(finding.recommendation)}</p></section><section class="alert-card-paths"><h3>Path</h3>${paths}</section></article>`;
+  const returned =
+    finding.returned && finding.returnedFromHead
+      ? `<span class="alert-returned">Returned · ${escapeHtml(finding.returnedFromHead.slice(0, 7))}</span>`
+      : "";
+  return `<article class="alert-card sev-${finding.severity}" id="alert-card-${escapeHtml(finding.id)}" aria-labelledby="alert-${escapeHtml(finding.id)}-id"><header class="alert-card-head"><span class="alert-card-id" id="alert-${escapeHtml(finding.id)}-id">${escapeHtml(finding.id)}</span><span class="sev">${escapeHtml(finding.severity)}</span>${returned}<span class="alert-card-pr">${escapeHtml(finding.pr)}</span></header><p class="alert-card-lead">${escapeHtml(lead)}</p><section class="alert-card-block"><h3>Issue</h3><p>${escapeHtml(finding.description)}</p></section><section class="alert-card-block"><h3>Recommendation</h3><p>${escapeHtml(finding.recommendation)}</p></section><section class="alert-card-paths"><h3>Path</h3>${paths}</section></article>`;
+}
+
+function summaryWithReturned(finding: RankedFinding): string {
+  const base = finding.summary || finding.description;
+  if (!finding.returned || !finding.returnedFromHead) return base;
+  return `Returned (${finding.returnedFromHead.slice(0, 7)}). ${base}`;
 }
 
 function alertsMarkup(findings: RankedFinding[]): string {
   if (findings.length === 0)
     return '<p class="quiet">No cusp alerts on this map.</p>';
   const rows = findings
-    .map(
-      (finding) =>
-        `<tr class="sev-${finding.severity}"><td>${escapeHtml(finding.id)}</td><td class="sev">${escapeHtml(finding.severity)}</td><td class="summary">${escapeHtml(finding.summary || finding.description)}</td><td class="pr">${escapeHtml(finding.pr)}</td><td><button type="button" class="alert-open-detail" data-alert-open="${escapeHtml(finding.id)}" aria-label="Open detail for ${escapeHtml(finding.id)}">Detail</button></td></tr>`,
-    )
+    .map((finding) => {
+      const summary = summaryWithReturned(finding);
+      return `<tr class="sev-${finding.severity}"><td>${escapeHtml(finding.id)}</td><td class="sev">${escapeHtml(finding.severity)}</td><td class="summary">${escapeHtml(summary)}</td><td class="pr">${escapeHtml(finding.pr)}</td><td><button type="button" class="alert-open-detail" data-alert-open="${escapeHtml(finding.id)}" aria-label="Open detail for ${escapeHtml(finding.id)}">Detail</button></td></tr>`;
+    })
     .join("");
   const cards = findings.map(alertCardMarkup).join("");
   const cols =

@@ -5,50 +5,64 @@
   var detail = document.getElementById("detail");
   var sky = canvas && canvas.closest(".sky");
   if (!dataElement || !canvas || !dataElement.textContent || !sky) return;
+  function buildScene(nextData) {
+    var nextFindings = nextData.findings || [];
+    var nextEdges = nextData.edges || [];
+    var nextNodes = (nextData.nodes || []).map(function (node, index) {
+      return {
+        index: index,
+        id: node.id,
+        name: node.name,
+        kind: node.kind,
+        path: node.path,
+        line: node.line,
+        signature: node.signature || "",
+        spectral: node.spectral,
+        role: node.role,
+        units: node.units || [],
+        prs: node.prs || [],
+        endLine: node.endLine || node.line,
+        complexity: node.complexity || 0,
+        complexityDelta: node.complexityDelta || 0,
+        additions: node.additions || 0,
+        deletions: node.deletions || 0,
+        oldLine: node.oldLine || 0,
+        oldEndLine: node.oldEndLine || 0,
+        excerpt: node.excerpt || "",
+        findings: [],
+        x: 0,
+        y: 0,
+        r: node.role === "neighbor" ? 3.4 : 5.2,
+        placed: false,
+      };
+    });
+    var nextById = {};
+    nextNodes.forEach(function (node) {
+      nextById[node.id] = node;
+    });
+    nextFindings.forEach(function (finding) {
+      membersForFinding(finding).forEach(function (node) {
+        if (node.findings.indexOf(finding) === -1) node.findings.push(finding);
+      });
+    });
+    nextNodes.forEach(function (node) {
+      if (node.findings.length) node.r = 7.5;
+    });
+    return {
+      findings: nextFindings,
+      edges: nextEdges,
+      nodes: nextNodes,
+      byId: nextById,
+    };
+  }
+
   var data = JSON.parse(dataElement.textContent);
   var context = canvas.getContext("2d");
-  var findings = data.findings || [];
-  var edges = data.edges || [];
-  var nodes = (data.nodes || []).map(function (node, index) {
-    return {
-      index: index,
-      id: node.id,
-      name: node.name,
-      kind: node.kind,
-      path: node.path,
-      line: node.line,
-      signature: node.signature || "",
-      spectral: node.spectral,
-      role: node.role,
-      units: node.units || [],
-      prs: node.prs || [],
-      endLine: node.endLine || node.line,
-      complexity: node.complexity || 0,
-      complexityDelta: node.complexityDelta || 0,
-      additions: node.additions || 0,
-      deletions: node.deletions || 0,
-      oldLine: node.oldLine || 0,
-      oldEndLine: node.oldEndLine || 0,
-      excerpt: node.excerpt || "",
-      findings: [],
-      x: 0,
-      y: 0,
-      r: node.role === "neighbor" ? 3.4 : 5.2,
-      placed: false,
-    };
-  });
-  var byId = {};
-  nodes.forEach(function (node) {
-    byId[node.id] = node;
-  });
-  findings.forEach(function (finding) {
-    membersForFinding(finding).forEach(function (node) {
-      if (node.findings.indexOf(finding) === -1) node.findings.push(finding);
-    });
-  });
-  nodes.forEach(function (node) {
-    if (node.findings.length) node.r = 7.5;
-  });
+  var scene = buildScene(data);
+  var findings = scene.findings;
+  var edges = scene.edges;
+  var nodes = scene.nodes;
+  var byId = scene.byId;
 
   var camera = { x: 0, y: 0, scale: 1 };
   var selected = null;
@@ -2066,13 +2080,18 @@
   var alertsPanel = document.getElementById("alerts-panel");
   var unitFold = document.getElementById("unit-fold");
   var unitsById = {};
-  (data.units || []).forEach(function (unit) {
-    unitsById[unit.id] = unit;
-  });
   var impactByUnit = {};
-  ((data.impact && data.impact.byUnit) || []).forEach(function (unit) {
-    impactByUnit[unit.unitId] = unit;
-  });
+  function refreshUnitIndexes() {
+    unitsById = {};
+    (data.units || []).forEach(function (unit) {
+      unitsById[unit.id] = unit;
+    });
+    impactByUnit = {};
+    ((data.impact && data.impact.byUnit) || []).forEach(function (unit) {
+      impactByUnit[unit.unitId] = unit;
+    });
+  }
+  refreshUnitIndexes();
 
   function verdictLabel(verdict) {
     if (verdict === "passed") return "Passed";
@@ -2314,9 +2333,23 @@
       .join("");
   }
 
+  function summaryWithReturned(finding) {
+    var base = finding.summary || finding.description || "";
+    if (!finding.returned || !finding.returnedFromHead) return base;
+    return (
+      "Returned (" + String(finding.returnedFromHead).slice(0, 7) + "). " + base
+    );
+  }
+
   function alertCardMarkup(finding) {
     var paths = alertPathButtons(finding);
     var lead = finding.summary || finding.description || "";
+    var returned =
+      finding.returned && finding.returnedFromHead
+        ? '<span class="alert-returned">Returned · ' +
+          escapeHtml(String(finding.returnedFromHead).slice(0, 7)) +
+          "</span>"
+        : "";
     return (
       '<article class="alert-card sev-' +
       escapeHtml(finding.severity) +
@@ -2330,7 +2363,9 @@
       escapeHtml(finding.id) +
       '</span><span class="sev">' +
       escapeHtml(finding.severity) +
-      '</span><span class="alert-card-pr">' +
+      "</span>" +
+      returned +
+      '<span class="alert-card-pr">' +
       escapeHtml(finding.pr || "") +
       '</span></header><p class="alert-card-lead">' +
       escapeHtml(lead) +
@@ -2357,7 +2392,7 @@
           '</td><td class="sev">' +
           escapeHtml(finding.severity) +
           '</td><td class="summary">' +
-          escapeHtml(finding.summary || finding.description || "") +
+          escapeHtml(summaryWithReturned(finding)) +
           '</td><td class="pr">' +
           escapeHtml(finding.pr || "") +
           '</td><td><button type="button" class="alert-open-detail" data-alert-open="' +
@@ -2504,23 +2539,139 @@
     });
   });
 
-  document.querySelectorAll("[data-filter]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      filter = button.getAttribute("data-filter") || "all";
-      document.querySelectorAll("[data-filter]").forEach(function (item) {
-        var on = item === button;
-        item.classList.toggle("is-on", on);
-        item.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      applyUnitPanel();
-      if (mapMode === "map") {
-        moved = false;
-        layout();
-        fitCamera();
-      }
-      scheduleDraw();
+  function batchFilterButton(id, label, score, findingCount, pressed) {
+    var verdict = score ? verdictLabel(score.verdict) : "";
+    var scoreLine = score
+      ? '<span class="batch-score">' +
+        score.value +
+        " · " +
+        escapeHtml(verdict) +
+        "</span>"
+      : "";
+    var findingLine =
+      '<span class="batch-findings">' +
+      findingCount +
+      " finding" +
+      (findingCount === 1 ? "" : "s") +
+      "</span>";
+    var verdictClass = score ? " verdict-" + score.verdict : "";
+    var on = pressed ? " is-on" : "";
+    var aria = score
+      ? label +
+        ", score " +
+        score.value +
+        ", " +
+        verdict +
+        ", " +
+        findingCount +
+        " findings"
+      : label;
+    return (
+      '<button type="button" class="batch-unit' +
+      verdictClass +
+      on +
+      '" data-filter="' +
+      escapeHtml(id) +
+      '" aria-pressed="' +
+      (pressed ? "true" : "false") +
+      '" aria-label="' +
+      escapeHtml(aria) +
+      '"><span class="batch-label">' +
+      escapeHtml(label) +
+      "</span>" +
+      scoreLine +
+      findingLine +
+      "</button>"
+    );
+  }
+
+  function renderBatchToolbar() {
+    var batch = document.querySelector(".batch");
+    if (!batch) return;
+    var html = batchFilterButton(
+      "all",
+      "All",
+      data.score,
+      findings.length,
+      filter === "all",
+    );
+    (data.units || []).forEach(function (unit) {
+      var unitFindings = findings.filter(function (item) {
+        return item.pr === unit.label;
+      }).length;
+      html += batchFilterButton(
+        unit.id,
+        unit.label,
+        unit.score,
+        unitFindings,
+        filter === unit.id,
+      );
     });
-  });
+    batch.innerHTML = html;
+    bindBatchFilters();
+  }
+
+  function bindBatchFilters() {
+    document.querySelectorAll("[data-filter]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        filter = button.getAttribute("data-filter") || "all";
+        document.querySelectorAll("[data-filter]").forEach(function (item) {
+          var on = item === button;
+          item.classList.toggle("is-on", on);
+          item.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        applyUnitPanel();
+        if (mapMode === "map") {
+          moved = false;
+          layout();
+          fitCamera();
+        }
+        scheduleDraw();
+      });
+    });
+  }
+
+  bindBatchFilters();
+
+  function switchHistoryGraph(nextData) {
+    data = nextData;
+    scene = buildScene(data);
+    findings = scene.findings;
+    edges = scene.edges;
+    nodes = scene.nodes;
+    byId = scene.byId;
+    refreshUnitIndexes();
+    filter = "all";
+    selected = null;
+    hover = null;
+    showDetail(null);
+    setAlertDetailMode("summary");
+    moved = false;
+    resetPlacement();
+    renderBatchToolbar();
+    applyUnitPanel();
+    layout();
+    fitCamera();
+    scheduleDraw();
+  }
+
+  var historyElement = document.getElementById("astroidal-history");
+  if (historyElement && historyElement.textContent) {
+    var historyIndex = JSON.parse(historyElement.textContent);
+    var historyMap = {};
+    (historyIndex.entries || []).forEach(function (entry) {
+      if (entry && entry.id && entry.graph) historyMap[entry.id] = entry.graph;
+    });
+    var historyPicker = document.getElementById("history-picker");
+    if (historyPicker) {
+      historyPicker.addEventListener("change", function () {
+        var id = historyPicker.value || "";
+        var next = historyMap[id];
+        if (!next) return;
+        switchHistoryGraph(next);
+      });
+    }
+  }
 
   document.querySelectorAll("[data-index]").forEach(function (button) {
     button.addEventListener("click", function () {

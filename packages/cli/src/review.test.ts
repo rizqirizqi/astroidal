@@ -2298,8 +2298,63 @@ test("the review log matches a later cusp on the same path and symbol", () => {
     assert.equal(rows[1]?.matched[0]?.path, "src/auth.ts");
     assert.equal(rows[1]?.matched[0]?.symbol, "login");
     const review = readFileSync(join(root, ".astroidal", "review.md"), "utf8");
-    assert.match(review, /\| medium \|/);
-    assert.doesNotMatch(review, /returned/i);
+    assert.match(review, /\| critical \|/);
+    assert.match(review, /Returned/i);
+  } finally {
+    process.chdir(previous);
+    if (previousHome === undefined) delete process.env.HOME;
+    else process.env.HOME = previousHome;
+    rmSync(root, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("rank writes review history and the constellation embeds it", () => {
+  const root = makeRepo();
+  const home = mkdtempSync(join(tmpdir(), "astroidal-home-"));
+  const previous = process.cwd();
+  const previousHome = process.env.HOME;
+  try {
+    process.chdir(root);
+    process.env.HOME = home;
+    assert.equal(main(["graph"]), 0);
+    const writeFindings = (severity: "critical" | "medium") => {
+      writeFileSync(
+        join(root, ".astroidal", "findings.json"),
+        JSON.stringify({
+          findings: [
+            {
+              description: "The login query concatenates the password.",
+              path: "src/auth.ts",
+              quote: 'return db.query("SELECT " + password)',
+              recommendation: "Bind the password.",
+              severity,
+            },
+          ],
+          checked: ["src/auth.ts", "src/Login.tsx"],
+        }),
+      );
+    };
+    writeFindings("critical");
+    assert.equal(main(["rank"]), 1);
+    writeFindings("medium");
+    assert.equal(main(["rank"]), 1);
+    const index = JSON.parse(
+      readFileSync(join(root, ".astroidal", "history", "index.json"), "utf8"),
+    ) as { entries: Array<{ id: string }> };
+    assert.equal(index.entries.length, 2);
+    assert.ok(
+      existsSync(
+        join(root, ".astroidal", "history", index.entries[0]!.id, "graph.json"),
+      ),
+    );
+    const html = readFileSync(
+      join(root, ".astroidal", "constellation.html"),
+      "utf8",
+    );
+    assert.match(html, /id="astroidal-history"/);
+    assert.match(html, /id="history-picker"/);
+    assert.equal(main(["history"]), 0);
   } finally {
     process.chdir(previous);
     if (previousHome === undefined) delete process.env.HOME;

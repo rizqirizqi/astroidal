@@ -57,15 +57,16 @@ npx --yes astroidal@latest rank
 Reply with the score, Passed, Review, or Fix first, and the paths to .astroidal/review.md and .astroidal/constellation.html.
 ```
 
-`rank` exits 1 on **Fix first**; **Passed** and **Review** exit 0. Other install paths and CLI details are in the [CLI README](packages/cli/README.md).
+`rank` exits 1 on **Fix first**; **Passed** and **Review** exit 0. Other install paths and CLI details are in the [CLI README](packages/cli/README.md). CI needs an **agent hunt** between `graph` and `rank` — the CLI alone does not write `findings.json`; see [CI in the CLI README](packages/cli/README.md#ci).
 
 ## Output
 
-| File                            | What it is                    |
-| ------------------------------- | ----------------------------- |
-| `.astroidal/constellation.html` | The map and the score         |
-| `.astroidal/packets/bug-map.md` | What the agent searches       |
-| `.astroidal/review.md`          | Ranked findings, after `rank` |
+| File                            | What it is                         |
+| ------------------------------- | ---------------------------------- |
+| `.astroidal/constellation.html` | The map, score, and history picker |
+| `.astroidal/packets/bug-map.md` | What the agent searches            |
+| `.astroidal/review.md`          | Ranked findings, after `rank`      |
+| `.astroidal/history/`           | Last 20 ranked snapshots           |
 
 ## Scope
 
