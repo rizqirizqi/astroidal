@@ -41,7 +41,7 @@
       nextById[node.id] = node;
     });
     nextFindings.forEach(function (finding) {
-      membersForFinding(finding).forEach(function (node) {
+      membersForFinding(finding, nextNodes).forEach(function (node) {
         if (node.findings.indexOf(finding) === -1) node.findings.push(finding);
       });
     });
@@ -655,10 +655,12 @@
     ];
   }
 
-  function membersForFinding(finding) {
+  function membersForFinding(finding, pool) {
+    var nodePool = pool || nodes;
+    if (!nodePool) return [];
     var members = [];
     findingLocations(finding).forEach(function (location) {
-      var matches = nodes.filter(function (node) {
+      var matches = nodePool.filter(function (node) {
         return location.path === node.path;
       });
       var changed = matches.filter(function (node) {
