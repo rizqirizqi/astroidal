@@ -336,6 +336,28 @@ export function renderConstellation(
     #detail .mono, #detail p { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
     #detail .map-paths { display: grid; gap: 6px; margin: 8px 0 0; min-width: 0; }
     #detail .map-paths .mono { margin: 0; }
+    #detail .map-cusp-lens { margin: 12px 0 0; padding: 12px 14px; border: 1px solid rgba(255, 176, 32, 0.45); border-radius: 14px; background: rgba(255, 176, 32, 0.06); }
+    #detail .map-cusp-lens.sev-critical { border-color: rgba(255, 176, 32, 0.7); }
+    #detail .map-cusp-lens.sev-high { border-color: rgba(210, 180, 255, 0.55); background: rgba(127, 0, 255, 0.08); }
+    #detail .map-cusp-crumb { margin: 0 0 8px; font-size: 11px; line-height: 1.45; color: var(--muted); }
+    #detail .map-cusp-hint { margin: 0 0 10px; font-size: 12px; line-height: 1.45; }
+    #detail .map-cusp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    #detail .map-cusp-id { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 560; }
+    #detail .map-cusp-sev { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    #detail .map-cusp-cat { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--violet-ink); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+    #detail .map-cusp-lens.sev-critical .map-cusp-sev { color: var(--amber); }
+    #detail .map-cusp-lens.sev-high .map-cusp-sev { color: var(--violet-ink); }
+    #detail .map-cusp-lead { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+    #detail .map-cusp-quote { margin: 10px 0 0; }
+    #detail .map-cusp-quote h3 { margin: 0 0 6px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    #detail .map-cusp-quote pre { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); font: 11px/1.45 "JetBrains Mono", ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #detail .map-cusp-label { margin: 10px 0 4px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    #detail .map-cusp-peers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    #detail .map-cusp-peer { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: rgba(255, 255, 255, 0.03); color: var(--ink); font-size: 11px; line-height: 1.3; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+    #detail .map-cusp-peer:hover { border-color: rgba(0, 242, 254, 0.55); color: var(--cyan); }
+    #detail .map-cusp-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    #detail .map-cusp-primary { border: 1px solid rgba(0, 242, 254, 0.55); border-radius: 999px; padding: 6px 12px; background: rgba(0, 242, 254, 0.1); color: var(--cyan); font-size: 12px; cursor: pointer; }
+    #detail .map-cusp-primary:hover { background: rgba(0, 242, 254, 0.16); }
     #detail .alert-path { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: var(--cyan); font: 12px/1.4 "JetBrains Mono", ui-monospace, monospace; text-align: left; text-decoration: underline; text-underline-offset: 3px; white-space: normal; overflow-wrap: anywhere; word-break: break-word; cursor: pointer; }
     #detail .alert-path:hover { color: var(--ink); }
     #detail pre { white-space: pre-wrap; margin: 10px 0 0; font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace; background: rgba(0, 0, 0, 0.28); padding: 10px; border-radius: 10px; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }

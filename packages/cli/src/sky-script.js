@@ -301,14 +301,27 @@
       // Branch labels sit above the star, so keep a little extra vertical room.
       return { node: node, kids: kids, height: Math.max(64, height) };
     }
-    function placeBranch(measured, x, top, parentStar, depth) {
+    function placeBranch(
+      measured,
+      x,
+      top,
+      parentStar,
+      depth,
+      ancestors,
+      peerLabels,
+    ) {
+      var label = measured.node.label || "Change";
       var y = top + measured.height / 2;
       var star = {
-        label: measured.node.label || "Change",
+        label: label,
         detail: measured.node.detail || "",
         paths: measured.node.paths || [],
         symbols: measured.node.symbols || [],
         finding: measured.node.finding === true,
+        breadcrumb: ancestors.slice(),
+        flowPeers: (peerLabels || []).filter(function (peer) {
+          return peer !== label;
+        }),
         x: x,
         y: y,
         r: measured.node.finding ? 8 : depth === 0 ? 10 : 6.2,
@@ -323,13 +336,25 @@
           kind: depth === 1 ? "hub" : depth === 2 ? "dir" : "file",
         });
       var cursor = top;
+      var kidLabels = measured.kids.map(function (kid) {
+        return kid.node.label || "Change";
+      });
+      var trail = ancestors.concat(label);
       measured.kids.forEach(function (kid) {
-        placeBranch(kid, x + columnGap, cursor, star, depth + 1);
+        placeBranch(
+          kid,
+          x + columnGap,
+          cursor,
+          star,
+          depth + 1,
+          trail,
+          kidLabels,
+        );
         cursor += kid.height + 14;
       });
     }
     var tree = measure(root, 0);
-    placeBranch(tree, 0, -tree.height / 2, null, 0);
+    placeBranch(tree, 0, -tree.height / 2, null, 0, [], []);
   }
 
   function layoutAstMap() {
@@ -653,6 +678,69 @@
         symbol: finding.symbol || null,
       },
     ];
+  }
+
+  var MINDMAP_CUSP_STOP_WORDS = {
+    the: 1,
+    and: 1,
+    for: 1,
+    with: 1,
+    from: 1,
+    that: 1,
+    this: 1,
+    when: 1,
+    still: 1,
+    into: 1,
+    can: 1,
+    not: 1,
+    are: 1,
+    was: 1,
+    has: 1,
+    have: 1,
+  };
+
+  function mindmapCuspKey(text) {
+    return String(text || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function mindmapCuspTokens(text) {
+    var words = mindmapCuspKey(text).split(" ");
+    var out = {};
+    words.forEach(function (word) {
+      if (word.length >= 3 && !MINDMAP_CUSP_STOP_WORDS[word]) out[word] = true;
+    });
+    return out;
+  }
+
+  function mapStarMatchesFinding(starLabel, finding) {
+    var summary = finding.summary || finding.description || "";
+    var key = mindmapCuspKey(starLabel);
+    var cusp = mindmapCuspKey(summary);
+    if (
+      key &&
+      cusp &&
+      (key === cusp || key.includes(cusp) || cusp.includes(key))
+    )
+      return true;
+    var left = mindmapCuspTokens(starLabel);
+    var right = mindmapCuspTokens(summary);
+    var shared = 0;
+    Object.keys(left).forEach(function (word) {
+      if (right[word]) shared += 1;
+    });
+    return shared >= 2;
+  }
+
+  function findingsForMapStar(star) {
+    if (!star || !star.finding) return [];
+    return findings.filter(function (finding) {
+      return mapStarMatchesFinding(star.label, finding);
+    });
   }
 
   function membersForFinding(finding, pool) {
@@ -1398,7 +1486,14 @@
     tip.style.top = Math.max(8, y + 14) + "px";
     if (node.label && node.paths !== undefined) {
       var bits = [node.label];
-      if (node.finding) bits.push("cusp");
+      if (node.finding) {
+        var linked = findingsForMapStar(node);
+        bits.push(
+          linked.length
+            ? "cusp · " + linked[0].id + " " + linked[0].severity
+            : "cusp",
+        );
+      }
       if (node.paths && node.paths.length) bits.push(node.paths.join(", "));
       tip.textContent = bits.join(" · ");
       return;
@@ -1464,10 +1559,169 @@
     addText("p", star.finding ? "cusp · change map" : "change map", "eyebrow");
     addText("h2", star.label);
     if (star.detail) addText("p", star.detail);
+    if (star.finding) {
+      var matched = findingsForMapStar(star);
+      if (matched.length)
+        matched.forEach(function (finding) {
+          renderMapCuspLens(star, finding);
+        });
+      else
+        addText(
+          "p",
+          "This map star is marked as a cusp, but no ranked finding matches its label.",
+          "quiet",
+        );
+    }
     if (star.paths && star.paths.length)
       renderMapPaths(star.paths, star.symbols || []);
     if (star.symbols && star.symbols.length)
       addText("p", "Symbols · " + star.symbols.join(", "));
+  }
+
+  function mapStarByLabel(label) {
+    var hit = null;
+    mapStars.forEach(function (item) {
+      if (item.label === label) hit = item;
+    });
+    return hit;
+  }
+
+  function selectMapStar(star) {
+    selectedMap = star;
+    selected = null;
+    showMapDetail(star);
+    revealLensDetail();
+    scheduleDraw();
+  }
+
+  function renderMapCuspLens(star, finding) {
+    var section = document.createElement("section");
+    section.className = "map-cusp-lens sev-" + (finding.severity || "medium");
+    section.setAttribute("aria-label", "Cusp on change map");
+
+    if (star.breadcrumb && star.breadcrumb.length) {
+      var crumb = document.createElement("p");
+      crumb.className = "map-cusp-crumb";
+      crumb.textContent = star.breadcrumb.join(" › ");
+      section.appendChild(crumb);
+    }
+
+    addChildText(
+      section,
+      "p",
+      "This story step is filed as a cusp. Issue and fix live under Findings; use Sky for the diff.",
+      "map-cusp-hint quiet",
+    );
+
+    var head = document.createElement("div");
+    head.className = "map-cusp-head";
+    var id = document.createElement("span");
+    id.className = "map-cusp-id";
+    id.textContent = finding.id;
+    var sev = document.createElement("span");
+    sev.className = "map-cusp-sev";
+    sev.textContent = finding.severity || "";
+    head.appendChild(id);
+    head.appendChild(sev);
+    if (finding.category) {
+      var cat = document.createElement("span");
+      cat.className = "map-cusp-cat";
+      cat.textContent = finding.category;
+      head.appendChild(cat);
+    }
+    if (finding.returned && finding.returnedFromHead) {
+      var returned = document.createElement("span");
+      returned.className = "alert-returned";
+      returned.textContent =
+        "Returned · " + String(finding.returnedFromHead).slice(0, 7);
+      head.appendChild(returned);
+    }
+    section.appendChild(head);
+
+    var summary = (finding.summary || "").trim();
+    if (
+      summary &&
+      mindmapCuspKey(summary) !== mindmapCuspKey(star.label || "")
+    ) {
+      var lead = document.createElement("p");
+      lead.className = "map-cusp-lead";
+      lead.textContent = summary;
+      section.appendChild(lead);
+    }
+
+    if (finding.quote) {
+      var quoteBlock = document.createElement("section");
+      quoteBlock.className = "map-cusp-quote";
+      var quoteTitle = document.createElement("h3");
+      quoteTitle.textContent = "Evidence line";
+      var quote = document.createElement("pre");
+      quote.textContent = finding.quote;
+      quoteBlock.appendChild(quoteTitle);
+      quoteBlock.appendChild(quote);
+      section.appendChild(quoteBlock);
+    }
+
+    if (star.flowPeers && star.flowPeers.length) {
+      var peers = document.createElement("div");
+      peers.className = "map-cusp-peers";
+      var peersTitle = document.createElement("p");
+      peersTitle.className = "map-cusp-label";
+      peersTitle.textContent = "Nearby in this flow";
+      peers.appendChild(peersTitle);
+      star.flowPeers.forEach(function (peer) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "map-cusp-peer";
+        button.textContent = peer;
+        button.addEventListener("click", function () {
+          var next = mapStarByLabel(peer);
+          if (next) selectMapStar(next);
+        });
+        peers.appendChild(button);
+      });
+      section.appendChild(peers);
+    }
+
+    var paths = findingLocations(finding);
+    var primary = paths[0];
+    var tools = document.createElement("div");
+    tools.className = "map-cusp-tools";
+    if (primary && primary.path) {
+      var sky = document.createElement("button");
+      sky.type = "button";
+      sky.className = "map-cusp-primary";
+      sky.textContent = "Open code in Sky";
+      sky.setAttribute("aria-label", "Open " + primary.path + " in Sky");
+      sky.addEventListener("click", function () {
+        var node = nodeForAlert(primary.path, Number(primary.line));
+        if (node) focusNode(node);
+      });
+      tools.appendChild(sky);
+    }
+    var openFindings = document.createElement("button");
+    openFindings.type = "button";
+    openFindings.className = "alert-open-detail";
+    openFindings.textContent = "Full cusp detail";
+    openFindings.setAttribute(
+      "aria-label",
+      "Open full detail for " + finding.id + " in Findings",
+    );
+    openFindings.addEventListener("click", function () {
+      openPanel("findings");
+      openAlertDetail(finding.id);
+    });
+    tools.appendChild(openFindings);
+    section.appendChild(tools);
+
+    detail.appendChild(section);
+  }
+
+  function addChildText(parent, tag, text, className) {
+    var el = document.createElement(tag);
+    el.textContent = text;
+    if (className) el.className = className;
+    parent.appendChild(el);
+    return el;
   }
 
   function nodeForMapPath(path, symbols) {
