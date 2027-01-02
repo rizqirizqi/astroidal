@@ -76,7 +76,7 @@ Score findings in `.astroidal/findings.json` against the map.
 | `1`      | Fix first                    |
 | non-zero | Missing map or findings file |
 
-Keeps critical, high, and medium findings that quote a real line in the change or a direct neighbor. Appends one row to `.astroidal/log.jsonl` (head, verdict, score, cusps, history id). A later row records a cusp that matches an earlier one on the same path and symbol; `review.md` and the constellation mark it **Returned** and do not lower severity. Each run also writes a snapshot under `.astroidal/history/` (last 20). `.astroidal/` is gitignored, so the log and history stay local to the clone. The score reason compares blast radius with the median blast of recent merge commits on the default branch.
+Keeps critical, high, and medium findings that quote a real line in the change or a direct neighbor. Appends one row to `.astroidal/log.jsonl` (head, verdict, score, cusps, history id). A later row records a cusp that matches an earlier one on the same path and symbol; `review.md` and the constellation mark it **Returned** and do not lower severity. Passed and Fix first ranks write a snapshot under `.astroidal/history/` (last 20); mid-loop Review ranks update `review.md` and the constellation only. `.astroidal/` is gitignored, so the log and history stay local to the clone. The score reason compares blast radius with the median blast of recent merge commits on the default branch.
 
 ### `comment`
 

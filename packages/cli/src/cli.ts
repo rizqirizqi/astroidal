@@ -205,9 +205,12 @@ export function main(argv: string[]): number {
     );
     const reviewMarkdown = renderReview(graph, ranked);
     writeFileSync(join(directory, "review.md"), reviewMarkdown);
-    const historyEntry = writeHistorySnapshot(root, graph, reviewMarkdown);
+    const historyEntry =
+      graph.score.verdict === "review"
+        ? null
+        : writeHistorySnapshot(root, graph, reviewMarkdown);
     appendReviewLog(root, graph, {
-      historyId: historyEntry.id,
+      historyId: historyEntry?.id,
       scopeLabel: scopeLabel(graph),
     });
     writeFileSync(

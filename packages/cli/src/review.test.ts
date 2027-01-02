@@ -997,7 +997,6 @@ test("rank keeps an agent mindmap and drops unknown paths", () => {
         label: "Login binds password",
         paths: ["src/auth.ts"],
         symbols: ["login"],
-        finding: true,
       },
     ],
   });
@@ -1044,7 +1043,48 @@ test("rank keeps an agent mindmap and drops unknown paths", () => {
   );
   assert.match(review, /## Change map/);
   assert.match(review, /Auth change/);
-  assert.match(review, /Login binds password \(cusp\)/);
+  assert.doesNotMatch(review, /Login binds password \(cusp\)/);
+});
+
+test("rank keeps a mindmap cusp only when a finding matches the node", () => {
+  const graph = {
+    files: [{ path: "src/auth.ts" }],
+    neighbors: [],
+    units: [],
+    nodes: [{ name: "login", kind: "function", path: "src/auth.ts" }],
+  } as unknown as Graph;
+  const ranked = rankFindings(
+    graph,
+    {
+      findings: [
+        {
+          severity: "high",
+          summary: "Login can leak passwords into logs",
+          description: "password in log line",
+          path: "src/auth.ts",
+          quote: "log(password)",
+          recommendation: "omit password",
+        },
+      ],
+      checked: ["src/auth.ts"],
+      mindmap: {
+        label: "Auth change",
+        children: [
+          {
+            label: "Login can leak passwords into logs",
+            finding: true,
+          },
+          {
+            label: "Stale cusp marker",
+            finding: true,
+          },
+        ],
+      },
+    },
+    () => "log(password)",
+  );
+  assert.equal(ranked.mindmap?.children?.[0]?.finding, true);
+  assert.equal(ranked.mindmap?.children?.[1]?.finding, undefined);
 });
 
 test("graph and rank review a worktree without adding a dependency", () => {
@@ -2309,6 +2349,63 @@ test("the review log matches a later cusp on the same path and symbol", () => {
   }
 });
 
+test("rank skips review history until the verdict is Passed or Fix first", () => {
+  const root = makeRepo();
+  const home = mkdtempSync(join(tmpdir(), "astroidal-home-"));
+  const previous = process.cwd();
+  const previousHome = process.env.HOME;
+  try {
+    process.chdir(root);
+    process.env.HOME = home;
+    assert.equal(main(["graph"]), 0);
+    writeFileSync(
+      join(root, ".astroidal", "findings.json"),
+      JSON.stringify({
+        findings: [],
+        checked: ["src/auth.ts"],
+        agentScores: {
+          blast: 60,
+          complexity: 90,
+          security: 90,
+          performance: 90,
+        },
+        mindmap: { label: "Auth", children: [{ label: "Login" }] },
+      }),
+    );
+    assert.equal(main(["rank"]), 0);
+    assert.equal(
+      existsSync(join(root, ".astroidal", "history", "index.json")),
+      false,
+    );
+    writeFileSync(
+      join(root, ".astroidal", "findings.json"),
+      JSON.stringify({
+        findings: [],
+        checked: ["src/auth.ts", "src/Login.tsx"],
+        agentScores: {
+          blast: 90,
+          complexity: 90,
+          security: 90,
+          performance: 90,
+        },
+        mindmap: { label: "Auth", children: [{ label: "Login" }] },
+      }),
+    );
+    assert.equal(main(["rank"]), 0);
+    const passedIndex = JSON.parse(
+      readFileSync(join(root, ".astroidal", "history", "index.json"), "utf8"),
+    ) as { entries: Array<{ verdict: string }> };
+    assert.equal(passedIndex.entries.length, 1);
+    assert.equal(passedIndex.entries[0]?.verdict, "passed");
+  } finally {
+    process.chdir(previous);
+    if (previousHome === undefined) delete process.env.HOME;
+    else process.env.HOME = previousHome;
+    rmSync(root, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test("rank writes review history and the constellation embeds it", () => {
   const root = makeRepo();
   const home = mkdtempSync(join(tmpdir(), "astroidal-home-"));
@@ -2341,8 +2438,9 @@ test("rank writes review history and the constellation embeds it", () => {
     assert.equal(main(["rank"]), 1);
     const index = JSON.parse(
       readFileSync(join(root, ".astroidal", "history", "index.json"), "utf8"),
-    ) as { entries: Array<{ id: string }> };
+    ) as { entries: Array<{ id: string; verdict: string }> };
     assert.equal(index.entries.length, 2);
+    assert.ok(index.entries.every((entry) => entry.verdict === "fix"));
     assert.ok(
       existsSync(
         join(root, ".astroidal", "history", index.entries[0]!.id, "graph.json"),

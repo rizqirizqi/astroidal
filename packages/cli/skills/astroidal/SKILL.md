@@ -280,7 +280,7 @@ The constellation has two tabs. Put each kind of content in the right place:
 
 **Map is the story, not the filesystem.** Write `mindmap` the way you would explain the change to a teammate at a whiteboard. Do **not** put file paths, symbol names, package names, code, quotes, API jargon, or directory trees in a Map node's `label` or `detail`. Those belong on Sky (via the graph) and in `findings` / `groups`.
 
-`mindmap` is required for the Map tab. Nest `children` by story. Prefer about 5–20 nodes total, depth at most four. Each node needs a short plain `label` (under ~6 words). Optional `detail` is one plain sentence a non-engineer can skim — same ban on paths, symbols, and code as finding `summary`. Set `"finding": true` on nodes that represent a filed cusp; the cusp node's label should match the finding's plain `summary` idea, not the path. For a batch, also set `unitMindmaps` keyed like `unitSummaries`. Omit empty `children`.
+`mindmap` is required for the Map tab. Nest `children` by story. Prefer about 5–20 nodes total, depth at most four. Each node needs a short plain `label` (under ~6 words). Optional `detail` is one plain sentence a non-engineer can skim — same ban on paths, symbols, and code as finding `summary`. Set `"finding": true` only on nodes that match a finding still in `findings` after rank; use the same plain-language idea as that finding's `summary`. Rank strips the flag when there is no matching cusp, so do not mark speculative risks you did not file. For a batch, also set `unitMindmaps` keyed like `unitSummaries`. Omit empty `children`.
 
 **Do not dump the bug map into Map.** Wrong Map content: one node per file, one node per function, labels like `src/auth.ts` or `login()`, trees that mirror directories, or `detail` that restates quotes/recommendations. Right Map content: "Sign-in flow" → "Password stays out of logs" → cusp "Password can leak to logs".
 
@@ -310,7 +310,7 @@ Then run the first rank:
 npx --yes astroidal@latest rank
 ```
 
-Rank appends one row to `.astroidal/log.jsonl`: the head, the verdict, the score, and each cusp's path, symbol, and quote. Leave that log in place.
+Rank appends one row to `.astroidal/log.jsonl`: the head, the verdict, the score, and each cusp's path, symbol, and quote. Leave that log in place. Snapshots under `.astroidal/history/` are written only when the verdict is **Passed** or **Fix first**, not on mid-loop **Review**.
 
 Read the verdict line rank prints. **`Review` is not done** — continue to Phase 3. `Fix first` and a clear small `Passed` still continue to Re-review (lighter) and Verification before Report.
 

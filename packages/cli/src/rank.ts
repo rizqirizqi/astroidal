@@ -255,6 +255,13 @@ export function rankFindings(
   const required = huntPaths(graph);
   const checked = readChecked(input);
   const missing = required.filter((path) => !checked.has(path));
+  const mindmap = alignMindmapCusps(readMindmap(input, graph), deduped);
+  const unitMindmaps = Object.fromEntries(
+    Object.entries(readUnitMindmaps(input, graph)).map(([key, tree]) => [
+      key,
+      alignMindmapCusps(tree, deduped)!,
+    ]),
+  );
   return {
     findings: deduped,
     dropped,
@@ -262,8 +269,8 @@ export function rankFindings(
     agentScores: readAgentScores(input),
     summary: readChangeSummary(input),
     unitSummaries: readUnitSummaries(input, graph),
-    mindmap: readMindmap(input, graph),
-    unitMindmaps: readUnitMindmaps(input, graph),
+    mindmap,
+    unitMindmaps,
     covered: missing.length === 0,
     missing,
   };
@@ -876,6 +883,58 @@ function parseMindmap(
   if (record.finding === true) node.finding = true;
   if (children.length) node.children = children;
   return node;
+}
+
+export function alignMindmapCusps(
+  mindmap: MindmapNode | null,
+  findings: RankedFinding[],
+): MindmapNode | null {
+  if (!mindmap) return null;
+  const cuspKeys = new Set(
+    findings
+      .map((finding) => mindmapCuspKey(finding.summary || finding.description))
+      .filter(Boolean),
+  );
+  return scrubMindmapCusps(mindmap, cuspKeys);
+}
+
+function scrubMindmapCusps(
+  node: MindmapNode,
+  cuspKeys: Set<string>,
+): MindmapNode {
+  const children = node.children?.map((child) =>
+    scrubMindmapCusps(child, cuspKeys),
+  );
+  const out: MindmapNode = { label: node.label };
+  if (node.detail) out.detail = node.detail;
+  if (node.paths?.length) out.paths = node.paths;
+  if (node.symbols?.length) out.symbols = node.symbols;
+  if (children?.length) out.children = children;
+  if (
+    node.finding &&
+    cuspKeys.size > 0 &&
+    mindmapCuspMatches(node.label, cuspKeys)
+  )
+    out.finding = true;
+  return out;
+}
+
+function mindmapCuspKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function mindmapCuspMatches(label: string, cuspKeys: Set<string>): boolean {
+  const key = mindmapCuspKey(label);
+  if (!key) return false;
+  for (const cusp of cuspKeys) {
+    if (key === cusp || key.includes(cusp) || cusp.includes(key)) return true;
+  }
+  return false;
 }
 
 function findingSummary(

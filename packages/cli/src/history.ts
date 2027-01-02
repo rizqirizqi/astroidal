@@ -94,7 +94,8 @@ export function readHistoryIndex(root: string): HistoryIndex {
 export function loadHistoryForEmbed(root: string): HistoryEmbedEntry[] {
   const index = readHistoryIndex(root);
   const entries: HistoryEmbedEntry[] = [];
-  for (const item of index.entries.slice(0, HISTORY_SNAPSHOT_LIMIT)) {
+  const ranked = index.entries.filter((item) => item.verdict !== "review");
+  for (const item of ranked.slice(0, HISTORY_SNAPSHOT_LIMIT)) {
     const graphPath = join(historyRoot(root), item.id, "graph.json");
     if (!existsSync(graphPath)) continue;
     try {
