@@ -50,6 +50,7 @@ release:
 	ORIGINAL_BRANCH="$(ORIGINAL_BRANCH)"; \
 	DRY_RUN="$(DRY_RUN)"; \
 	YES="$(YES)"; \
+	RELEASE_MSG="chore(release): release $$RELEASE_TAG"; \
 	\
 	VERSION="$$VERSION" node -e 'const v=process.env.VERSION; const re=/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$$/; if(!re.test(v)) { console.error("Invalid version:", v); process.exit(1); }'; \
 	echo "Current branch: $$ORIGINAL_BRANCH"; \
@@ -124,8 +125,8 @@ release:
 			run npm version "$$VERSION" -w astroidal --no-git-tag-version; \
 		fi; \
 		run git add packages/cli/package.json package-lock.json; \
-		run git commit -m "chore: release $$RELEASE_TAG"; \
-		run git tag "$$RELEASE_TAG"; \
+		run git commit -m "$$RELEASE_MSG"; \
+		run git tag -a "$$RELEASE_TAG" -m "$$RELEASE_MSG"; \
 		run git push origin HEAD; \
 		run git push origin "$$RELEASE_TAG"; \
 		run gh release create "$$RELEASE_TAG" --title "$$RELEASE_TAG" --notes-file "$$NOTES_FILE"; \
@@ -154,9 +155,9 @@ release:
 	fi; \
 	git add packages/cli/package.json package-lock.json; \
 	if ! git diff --staged --quiet; then \
-		git commit -m "chore: release $$RELEASE_TAG"; \
+		git commit -m "$$RELEASE_MSG"; \
 	fi; \
-	git tag "$$RELEASE_TAG"; \
+	git tag -a "$$RELEASE_TAG" -m "$$RELEASE_MSG"; \
 	git push origin HEAD; \
 	git push origin "$$RELEASE_TAG"; \
 	gh release create "$$RELEASE_TAG" --title "$$RELEASE_TAG" --notes-file "$$NOTES_FILE"; \
