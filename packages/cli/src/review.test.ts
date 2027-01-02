@@ -1087,6 +1087,47 @@ test("rank keeps a mindmap cusp only when a finding matches the node", () => {
   assert.equal(ranked.mindmap?.children?.[1]?.finding, undefined);
 });
 
+test("rank links a mindmap cusp by token overlap, not only identical labels", () => {
+  const graph = {
+    files: [{ path: "src/history.ts" }],
+    neighbors: [],
+    units: [],
+    nodes: [],
+  } as unknown as Graph;
+  const ranked = rankFindings(
+    graph,
+    {
+      findings: [
+        {
+          severity: "high",
+          summary:
+            "Picking an older review still wires the symbol list to the latest map.",
+          description: "Symbol list stale after history change.",
+          path: "src/history.ts",
+          quote: "applySymbolFilter();",
+          recommendation: "Rebuild symbol buttons on history switch.",
+        },
+      ],
+      checked: ["src/history.ts"],
+      mindmap: {
+        label: "Review memory",
+        children: [
+          {
+            label: "Symbol sidebar stays on latest map",
+            finding: true,
+          },
+        ],
+      },
+    },
+    () => "applySymbolFilter();",
+  );
+  assert.equal(
+    ranked.mindmap?.children?.[0]?.finding,
+    true,
+    "shared tokens should keep the cusp star",
+  );
+});
+
 test("graph and rank review a worktree without adding a dependency", () => {
   const root = makeRepo();
   const home = mkdtempSync(join(tmpdir(), "astroidal-home-"));

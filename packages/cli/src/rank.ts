@@ -890,20 +890,15 @@ export function alignMindmapCusps(
   findings: RankedFinding[],
 ): MindmapNode | null {
   if (!mindmap) return null;
-  const cuspKeys = new Set(
-    findings
-      .map((finding) => mindmapCuspKey(finding.summary || finding.description))
-      .filter(Boolean),
-  );
-  return scrubMindmapCusps(mindmap, cuspKeys);
+  return scrubMindmapCusps(mindmap, findings);
 }
 
 function scrubMindmapCusps(
   node: MindmapNode,
-  cuspKeys: Set<string>,
+  findings: RankedFinding[],
 ): MindmapNode {
   const children = node.children?.map((child) =>
-    scrubMindmapCusps(child, cuspKeys),
+    scrubMindmapCusps(child, findings),
   );
   const out: MindmapNode = { label: node.label };
   if (node.detail) out.detail = node.detail;
@@ -911,15 +906,33 @@ function scrubMindmapCusps(
   if (node.symbols?.length) out.symbols = node.symbols;
   if (children?.length) out.children = children;
   if (
-    node.finding &&
-    cuspKeys.size > 0 &&
-    mindmapCuspMatches(node.label, cuspKeys)
+    findings.length > 0 &&
+    findings.some((finding) => mindmapCuspMatchesFinding(node.label, finding))
   )
     out.finding = true;
   return out;
 }
 
-function mindmapCuspKey(text: string): string {
+const MINDMAP_CUSP_STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "when",
+  "still",
+  "into",
+  "can",
+  "not",
+  "are",
+  "was",
+  "has",
+  "have",
+]);
+
+export function mindmapCuspKey(text: string): string {
   return text
     .trim()
     .toLowerCase()
@@ -928,13 +941,31 @@ function mindmapCuspKey(text: string): string {
     .trim();
 }
 
-function mindmapCuspMatches(label: string, cuspKeys: Set<string>): boolean {
+function mindmapCuspTokens(text: string): Set<string> {
+  return new Set(
+    mindmapCuspKey(text)
+      .split(" ")
+      .filter((word) => word.length >= 3 && !MINDMAP_CUSP_STOP_WORDS.has(word)),
+  );
+}
+
+export function mindmapCuspMatchesFinding(
+  label: string,
+  finding: RankedFinding,
+): boolean {
+  const summary = finding.summary || finding.description || "";
   const key = mindmapCuspKey(label);
-  if (!key) return false;
-  for (const cusp of cuspKeys) {
-    if (key === cusp || key.includes(cusp) || cusp.includes(key)) return true;
+  const cusp = mindmapCuspKey(summary);
+  if (key && cusp && (key === cusp || key.includes(cusp) || cusp.includes(key)))
+    return true;
+  const left = mindmapCuspTokens(label);
+  const right = mindmapCuspTokens(summary);
+  if (!left.size || !right.size) return false;
+  let shared = 0;
+  for (const word of left) {
+    if (right.has(word)) shared += 1;
   }
-  return false;
+  return shared >= 2;
 }
 
 function findingSummary(
